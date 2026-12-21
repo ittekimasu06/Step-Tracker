@@ -1,0 +1,33 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+\node[groupbox, minimum width=8.6cm, minimum height=3.95cm] (sysbox) at (5.6,1.5750000000000002) {};
+\node[font=\bfseries\small, anchor=south] at ($(sysbox.north)+(0,4pt)$) {UC4 - Tư vấn sức khỏe bằng AI};
+
+\begin{scope}[shift={(0,1.5750000000000002)}]
+  \draw[thick] (0,0.9) circle (0.3);
+  \draw[thick] (0,0.6) -- (0,-0.3);
+  \draw[thick] (-0.4,0.3) -- (0.4,0.3);
+  \draw[thick] (0,-0.3) -- (-0.35,-0.9);
+  \draw[thick] (0,-0.3) -- (0.35,-0.9);
+  \node[align=center, font=\small, yshift=-1.25cm] {Người dùng};
+\end{scope}
+\node[ellipse, draw, fill=blue!6, minimum width=6.4cm, minimum height=0.85cm, align=center, font=\scriptsize] (uc0) at (5.6,2.95) {\textbf{UC4.1}. Yêu cầu nhận tư vấn sức khỏe};
+\draw[black!60] (1.3,1.5750000000000002) -- (uc0.west);
+\node[ellipse, draw, fill=blue!6, minimum width=6.4cm, minimum height=0.85cm, align=center, font=\scriptsize] (uc1) at (5.6,1.9000000000000001) {\textbf{UC4.2}. Xem lời khuyên do AI tạo ra};
+\draw[black!60] (1.3,1.5750000000000002) -- (uc1.west);
+\node[ellipse, draw, fill=blue!6, minimum width=6.4cm, minimum height=0.85cm, align=center, font=\scriptsize] (uc2) at (5.6,0.8500000000000001) {\textbf{UC4.3}. Thử lại khi có lỗi};
+\draw[black!60] (1.3,1.5750000000000002) -- (uc2.west);
+
+\begin{scope}[shift={(11.4,1.5750000000000002)}]
+  \draw[thick] (0,0.9) circle (0.3);
+  \draw[thick] (0,0.6) -- (0,-0.3);
+  \draw[thick] (-0.4,0.3) -- (0.4,0.3);
+  \draw[thick] (0,-0.3) -- (-0.35,-0.9);
+  \draw[thick] (0,-0.3) -- (0.35,-0.9);
+  \node[align=center, font=\small, yshift=-1.25cm] {Gemini\\(mô hình AI)};
+\end{scope}
+\draw[black!60] (uc0.east) -- (9.9,1.5750000000000002);
+\end{tikzpicture}
+\end{document}

@@ -9,9 +9,9 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * A friend request/relationship between two users. {@code status} is PENDING until the
- * addressee accepts, at which point it becomes ACCEPTED - there is no DECLINED state, a
- * decline simply deletes the row (see {@code FriendshipService}).
+ * Một lời mời kết bạn/mối quan hệ giữa hai user. {@code status} là PENDING cho đến khi
+ * addressee chấp nhận thì chuyển thành ACCEPTED - không có trạng thái DECLINED, việc từ
+ * chối đơn giản là xóa hàng này (xem {@code FriendshipService}).
  */
 @Entity
 @Table(name = "friendships", uniqueConstraints = @UniqueConstraint(columnNames = {"requester_id", "addressee_id"}))

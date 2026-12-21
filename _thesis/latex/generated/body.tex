@@ -1,0 +1,2315 @@
+\chapter*{MỞ ĐẦU}
+\addcontentsline{toc}{chapter}{MỞ ĐẦU}
+
+Trong những năm gần đây, thói quen vận động thể chất của người dùng phổ thông ngày càng gắn liền với thiết bị di động. Điện thoại thông minh hiện nay hầu hết đều tích hợp sẵn cảm biến đếm bước chân phần cứng, cho phép ghi nhận số bước đi mà không cần thêm thiết bị đeo chuyên dụng như vòng tay hay đồng hồ thông minh. Tuy vậy, việc chỉ hiển thị một con số bước chân thô chưa đủ để tạo động lực duy trì thói quen vận động lâu dài, nếu thiếu đi những chỉ số dễ hiểu hơn như thời gian hoạt động thực sự, lượng calo tiêu hao, cũng như những lời khuyên gắn với chính dữ liệu vận động của người dùng đó.\par
+
+Mặt khác, các ứng dụng sức khỏe phổ biến hiện nay - dù của nhà sản xuất thiết bị hay bên thứ ba - thường xây dựng lời khuyên sức khỏe theo kịch bản cố định, áp dụng chung cho mọi người dùng, không phản ánh được tình trạng vận động thực tế theo ngày của từng cá nhân. Các mô hình ngôn ngữ lớn hiện đại mở ra khả năng sinh lời khuyên theo ngữ cảnh một cách linh hoạt, với chi phí mỗi lượt gọi đủ thấp để tích hợp vào một ứng dụng cá nhân quy mô nhỏ, miễn là được thiết kế đúng mức: không phải một cuộc trò chuyện tốn kém, mà một lời khuyên tổng hợp ngắn gọn dựa trên hồ sơ và lịch sử vận động gần đây.\par
+
+Một vấn đề kỹ thuật ít được các ứng dụng thương mại đề cập công khai, nhưng lại rất thực tế đối với một ứng dụng theo dõi vận động, là việc nhiều tài khoản cùng sử dụng chung một thiết bị di động. Cảm biến đếm bước của điện thoại chỉ là một bộ đếm vật lý duy nhất cho toàn bộ thiết bị, không phân biệt được tài khoản nào đang đăng nhập tại từng thời điểm. Nếu không được thiết kế cẩn thận, số bước của người dùng trước có thể bị cộng dồn nhầm sang tài khoản đăng nhập sau trên cùng một máy - một lỗi sai lệch dữ liệu nghiêm trọng nhưng dễ bị bỏ sót nếu chỉ kiểm thử với một tài khoản duy nhất.\par
+
+Xuất phát từ những vấn đề thực tiễn trên, đề tài "Xây dựng ứng dụng mobile đa nền tảng theo dõi và phân tích quãng đường đi bộ tích hợp AI tư vấn sức khỏe" được thực hiện nhằm xây dựng một ứng dụng hoàn chỉnh, chạy được trên cả Android lẫn trình duyệt web, đo đạc vận động chính xác kể cả khi nhiều tài khoản dùng chung một thiết bị, quy đổi số bước thành các chỉ số dễ hiểu hơn, và tích hợp một mô hình ngôn ngữ lớn để đưa ra lời khuyên sức khỏe dựa trên dữ liệu thực của người dùng.\par
+
+Báo cáo này trình bày toàn bộ quá trình khảo sát, phân tích yêu cầu, thiết kế, cài đặt, kiểm thử và triển khai hệ thống lên hạ tầng đám mây thực tế. Do đề tài được thực hiện bởi một cá nhân, phạm vi và mức độ phức tạp của hệ thống được lựa chọn phù hợp với nguồn lực nhưng vẫn bảo đảm tính ứng dụng thực tiễn và được xây dựng, vận hành trên dữ liệu và thiết bị thật trong suốt quá trình phát triển.\par
+
+\chapter*{CHƯƠNG 1. GIỚI THIỆU ĐỀ TÀI}
+\addcontentsline{toc}{chapter}{CHƯƠNG 1. GIỚI THIỆU ĐỀ TÀI}
+
+\section*{1.1. Đặt vấn đề}
+\addcontentsline{toc}{section}{1.1. Đặt vấn đề}
+
+Theo dõi hoạt động thể chất hằng ngày là bước đầu tiên và đơn giản nhất để một người hình thành thói quen vận động. Tổ chức Y tế Thế giới khuyến nghị người trưởng thành nên duy trì tối thiểu 150 phút hoạt động thể chất cường độ vừa phải mỗi tuần, tương đương trung bình khoảng 20-30 phút đi bộ mỗi ngày [1]. Tuy nhiên, phần lớn người dùng phổ thông không có công cụ nào thuận tiện để biết mình đã vận động đủ hay chưa ngoài những con số bước chân hiển thị rời rạc trên điện thoại, không gắn với mục tiêu cá nhân và không có phản hồi mang tính gợi ý hành động.\par
+
+Bên cạnh đó, số bước chân một mình không phản ánh đầy đủ mức độ gắng sức. Hai người đi cùng một số bước nhưng với tốc độ khác nhau tiêu hao lượng calo khác nhau rõ rệt; việc quy đổi tuyến tính "mỗi bước bằng một lượng calo cố định" - cách làm phổ biến ở nhiều ứng dụng đơn giản - không phản ánh đúng mối quan hệ giữa cường độ vận động và năng lượng tiêu hao. Tương tự, không phải mọi bước chân rời rạc trong ngày đều nên được tính là "thời gian hoạt động"; cần có một tiêu chí rõ ràng để phân biệt một đợt đi bộ có chủ đích với vài bước di chuyển qua lại trong phòng.\par
+
+Một vấn đề nữa là khả năng duy trì động lực vận động lâu dài. Phần lớn ứng dụng sức khỏe đưa ra lời khuyên theo nội dung cố định, soạn sẵn, không thay đổi theo tình trạng vận động thực tế của người dùng theo ngày. Trong khi đó, sự phát triển của các mô hình ngôn ngữ lớn (Large Language Model) những năm gần đây cho phép sinh văn bản tư vấn có ngữ cảnh với chi phí mỗi lượt gọi ở mức rất thấp đối với các mô hình cỡ nhỏ, mở ra khả năng tích hợp một tính năng tư vấn sức khỏe thực sự cá nhân hóa ngay cả trong một ứng dụng quy mô nhỏ, miễn là được giới hạn phạm vi sử dụng hợp lý.\par
+
+Cuối cùng, một thách thức kỹ thuật đặc thù của riêng bài toán theo dõi vận động bằng cảm biến phần cứng - khác với các hệ thống quản lý dữ liệu thông thường - là cảm biến đếm bước của thiết bị di động không có khái niệm "tài khoản". Đây là một bộ đếm cộng dồn duy nhất cho toàn bộ thiết bị kể từ lúc khởi động hệ điều hành. Khi hai tài khoản luân phiên đăng nhập trên cùng một điện thoại - tình huống thực tế phổ biến trong gia đình hoặc khi dùng chung thiết bị thử nghiệm - nếu không thiết kế cơ chế quy đổi đúng đắn, số bước của tài khoản đăng nhập trước sẽ bị cộng dồn nhầm sang tài khoản đăng nhập sau.\par
+
+Từ những vấn đề trên, đề tài tập trung giải quyết bốn bài toán cốt lõi: xây dựng cơ chế quy đổi số bước đọc từ cảm biến về đúng tài khoản đang sử dụng, không phụ thuộc vào việc có bao nhiêu tài khoản khác đã hoặc đang dùng chung thiết bị; quy đổi số bước thành phút hoạt động, lượng calo và quãng đường theo công thức có cơ sở khoa học thay vì hệ số tuyến tính đơn giản; tích hợp một mô hình ngôn ngữ lớn để sinh lời khuyên sức khỏe gắn với hồ sơ và lịch sử vận động thực tế của người dùng; và xây dựng thêm các tính năng xã hội - kết bạn, bảng xếp hạng, chia sẻ tiến độ - để tăng động lực duy trì thói quen vận động thông qua yếu tố cộng đồng.\par
+
+\section*{1.2. Mục tiêu và phạm vi đề tài}
+\addcontentsline{toc}{section}{1.2. Mục tiêu và phạm vi đề tài}
+
+Đề tài đặt mục tiêu xây dựng một ứng dụng di động đa nền tảng (Android và Web) cho phép người dùng theo dõi hoạt động đi bộ hằng ngày một cách chính xác, trực quan, đồng thời nhận được lời khuyên sức khỏe cá nhân hóa dựa trên dữ liệu vận động thực tế, kết hợp thêm các tính năng kết nối xã hội để duy trì động lực vận động lâu dài.\par
+
+Trong phạm vi đề tài, hệ thống tập trung xây dựng các nhóm chức năng cốt lõi sau:\par
+
+\begin{itemize}
+  \item Xác thực và quản lý tài khoản: đăng ký, xác thực bằng mã OTP gửi qua email, đăng nhập bằng email/\allowbreak mật khẩu hoặc tài khoản Google, quên mật khẩu, đổi địa chỉ email, đăng xuất, xóa tài khoản.
+  \item Hồ sơ cá nhân và cài đặt: cập nhật thông tin cá nhân, ảnh đại diện, thiết lập mục tiêu bước chân/\allowbreak phút hoạt động/\allowbreak calo, chọn giao diện sáng - tối, bật/\allowbreak tắt thông báo khi đạt mục tiêu.
+  \item Theo dõi và phân tích hoạt động: ghi nhận số bước chân theo thời gian thực từ cảm biến phần cứng, tính phút hoạt động, lượng calo và quãng đường ước tính, hiển thị lịch sử theo ngày/\allowbreak tuần và biểu đồ chi tiết theo từng giờ trong ngày.
+  \item Tư vấn sức khỏe bằng AI: sinh lời khuyên sức khỏe một lần dựa trên hồ sơ và 14 ngày dữ liệu vận động gần nhất, sử dụng mô hình ngôn ngữ lớn Gemini của Google.
+  \item Kết bạn và bảng xếp hạng: tìm kiếm, gửi/\allowbreak chấp nhận lời mời kết bạn, xem danh sách bạn bè và bảng xếp hạng bước chân theo tuần.
+  \item Chia sẻ tiến độ: đăng bài chia sẻ số liệu vận động trong ngày, xem bảng tin của bạn bè, thích bài đăng.
+\end{itemize}
+
+Đề tài không bao gồm các nội dung sau, được xác định rõ là nằm ngoài phạm vi để giữ quy mô phù hợp với nguồn lực của một đồ án cá nhân: định vị bằng GPS (quãng đường được ước tính từ số bước và chiều cao thay vì đo trực tiếp, nhằm tránh tiêu hao pin và tránh xin quyền vị trí không thực sự cần thiết); trò chuyện nhiều lượt với AI (tính năng tư vấn chỉ sinh một lượt lời khuyên, không lưu lịch sử hội thoại); và xác thực hai yếu tố cho tài khoản.\par
+
+Một số giả định và ràng buộc được đặt ra khi xác định phạm vi trên: người dùng sử dụng thiết bị Android thật khi cần đo bước chân bằng cảm biến (máy giả lập không mô phỏng đúng hành vi cảm biến phần cứng nên không được dùng để kiểm thử các kịch bản liên quan); hệ thống không bắt buộc phải xử lý số lượng người dùng đồng thời ở quy mô thương mại, vì mục tiêu chính là chứng minh tính đúng đắn của các giải pháp kỹ thuật, không phải tối ưu khả năng chịu tải; và chi phí vận hành (gọi mô hình ngôn ngữ lớn, hạ tầng đám mây) được kiểm soát ở mức phù hợp với một đồ án cá nhân, không phải mức đầu tư của một sản phẩm thương mại.\par
+
+\section*{1.3. Định hướng giải pháp}
+\addcontentsline{toc}{section}{1.3. Định hướng giải pháp}
+
+Hệ thống được xây dựng theo kiến trúc ba lớp, tách bạch giao diện người dùng, xử lý nghiệp vụ và lưu trữ dữ liệu. Ứng dụng di động phát triển bằng Flutter, cho phép biên dịch từ cùng một mã nguồn Dart sang cả Android và nền tảng Web - lựa chọn này giúp tránh phải duy trì hai mã nguồn riêng biệt cho hai nền tảng, đồng thời tận dụng được các gói thư viện có sẵn cho cảm biến bước chân trên Android.\par
+
+Máy chủ ứng dụng xây dựng bằng Spring Boot (Java), tổ chức theo kiến trúc phân tầng Controller - Service - Repository - Entity, cung cấp API theo chuẩn REST, xác thực bằng JSON Web Token (JWT) không trạng thái [7]. Dữ liệu được lưu trữ trong PostgreSQL, triển khai trên dịch vụ cơ sở dữ liệu quản lý Amazon RDS.\par
+
+Để giải quyết bài toán cốt lõi về nhiều tài khoản dùng chung một thiết bị, hệ thống áp dụng một cơ chế mốc tham chiếu (checkpoint) dùng chung cho toàn thiết bị kết hợp với tổng số bước riêng cho từng tài khoản. Phút hoạt động được tính bằng một cửa sổ trượt theo thời gian thực thay vì gộp theo phút lịch cố định, giúp ghi nhận đúng cả những đợt đi bộ ngắt quãng. Lượng calo tiêu hao được ước tính theo chỉ số MET (Metabolic Equivalent of Task) suy ra từ nhịp bước thực tế, kết hợp với năng lượng tiêu hao cơ bản (BMR) theo công thức Mifflin-St Jeor, thay vì một hệ số cố định trên mỗi bước (mục 2.9).\par
+
+Tính năng tư vấn sức khỏe gọi đến mô hình Gemini (dòng Flash-Lite) của Google - một mô hình cỡ nhỏ với chi phí mỗi lượt gọi thấp, phù hợp cho một tác vụ tư vấn một lần không yêu cầu suy luận phức tạp. Toàn bộ hệ thống được triển khai trên hạ tầng Amazon Web Services (EC2 cho máy chủ ứng dụng, RDS cho cơ sở dữ liệu, SES cho gửi thư điện tử xác thực), có thể truy cập công khai qua Internet.\par
+
+\section*{1.4. Bố cục đồ án tốt nghiệp}
+\addcontentsline{toc}{section}{1.4. Bố cục đồ án tốt nghiệp}
+
+Phần còn lại của báo cáo được tổ chức như sau.\par
+
+Chương 2 trình bày quá trình phân tích và thiết kế hệ thống: khảo sát hiện trạng và các giải pháp tương tự trên thị trường, phân tích tác nhân và yêu cầu chức năng/\allowbreak phi chức năng, biểu đồ use case theo sáu nhóm chức năng kèm đặc tả chi tiết, các quy trình nghiệp vụ dưới dạng biểu đồ hoạt động, biểu đồ lớp, thiết kế kiến trúc hệ thống, thiết kế cơ sở dữ liệu và thiết kế bảo mật.\par
+
+Chương 3 trình bày quá trình cài đặt và triển khai: công nghệ sử dụng kèm lý do lựa chọn, môi trường cài đặt, giao diện minh họa của hệ thống theo từng vai trò màn hình, và kết quả đạt được của đề tài đối chiếu với mục tiêu ban đầu.\par
+
+Chương 4 trình bày quá trình kiểm thử hệ thống - chiến lược, phương pháp, môi trường và kết quả kiểm thử theo phương pháp hộp đen - và đánh giá mức độ đáp ứng từng yêu cầu chức năng thông qua ma trận truy vết yêu cầu - use case - test case.\par
+
+Chương 5 tổng kết lại toàn bộ quá trình thực hiện, đánh giá mức độ hoàn thành so với mục tiêu đề ra, nêu hạn chế còn tồn tại và đề xuất hướng phát triển tiếp theo.\par
+
+\chapter*{CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG}
+\addcontentsline{toc}{chapter}{CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG}
+
+\section*{2.1. Khảo sát hiện trạng}
+\addcontentsline{toc}{section}{2.1. Khảo sát hiện trạng}
+
+\subsection*{2.1.1. Nhu cầu người dùng từ thực tế thị trường}
+\addcontentsline{toc}{subsection}{2.1.1. Nhu cầu người dùng từ thực tế thị trường}
+
+Theo khuyến nghị của Tổ chức Y tế Thế giới, người trưởng thành nên duy trì tối thiểu 150 phút hoạt động thể chất cường độ vừa phải mỗi tuần [1]. Đi bộ là hình thức vận động dễ thực hiện nhất, không đòi hỏi thiết bị hay kỹ năng chuyên biệt, và phù hợp với phần lớn lứa tuổi. Sự phổ biến của điện thoại thông minh tích hợp sẵn cảm biến đếm bước (phổ biến nhất là loại cảm biến phần cứng TYPE\_\allowbreak STEP\_\allowbreak COUNTER trên Android [10]) khiến việc theo dõi vận động hằng ngày trở nên khả thi với chi phí gần như bằng không, không cần mua thêm thiết bị đeo.\par
+
+Tuy vậy, khảo sát nhanh các ứng dụng theo dõi sức khỏe phổ biến (Google Fit, Samsung Health, Apple Health) cho thấy một số khoảng trống: các ứng dụng này thường hiển thị số liệu một chiều, ít gắn với lời khuyên hành động cụ thể cho từng ngày; các chỉ số thứ cấp như phút hoạt động hay lượng calo thường tính theo công thức cố định trên mỗi nhà sản xuất, không công khai cách tính và khó tùy biến; và phần lớn không hỗ trợ tốt kịch bản nhiều người dùng chung một thiết bị (ví dụ dùng chung điện thoại trong gia đình hoặc trong môi trường thử nghiệm), một tình huống tuy không phổ biến bằng việc mỗi người có điện thoại riêng, nhưng khi xảy ra lại gây sai lệch dữ liệu nghiêm trọng nếu ứng dụng không xử lý đúng.\par
+
+Về khía cạnh động lực duy trì thói quen, nhiều nghiên cứu hành vi sức khỏe chỉ ra yếu tố xã hội - biết bạn bè của mình cũng đang vận động, hoặc so sánh thành tích qua bảng xếp hạng - có tác dụng thúc đẩy duy trì thói quen tốt hơn so với việc chỉ nhìn số liệu một mình. Đây là cơ sở cho việc đưa thêm các tính năng kết bạn, bảng xếp hạng và chia sẻ tiến độ vào phạm vi đề tài, bên cạnh nhóm chức năng theo dõi vận động cốt lõi.\par
+
+\subsection*{2.1.2. Giải pháp hiện có}
+\addcontentsline{toc}{subsection}{2.1.2. Giải pháp hiện có}
+
+Google Fit và Apple Health đóng vai trò nền tảng tổng hợp dữ liệu sức khỏe từ nhiều nguồn (điện thoại, đồng hồ thông minh, ứng dụng của hãng thứ ba), mạnh về khả năng đồng bộ đa thiết bị nhưng không đưa ra lời khuyên cá nhân hóa theo ngữ cảnh, và không có tính năng xã hội kết bạn/\allowbreak chia sẻ giữa người dùng với nhau.\par
+
+Samsung Health đi kèm sẵn trên thiết bị Samsung, tính toán khá đầy đủ các chỉ số phụ (phút hoạt động, calo, quãng đường), nhưng là ứng dụng đóng, không thể tùy biến công thức tính, chỉ chạy trên thiết bị của một hãng, và cũng không có cơ chế tư vấn bằng AI dựa trên lịch sử vận động thực tế của người dùng.\par
+
+Các ứng dụng đếm bước độc lập bên thứ ba trên kho ứng dụng (ví dụ nhóm ứng dụng "Pedometer", "Step Counter") thường đơn giản hóa tối đa: chỉ đếm bước và quy đổi calo bằng một hệ số tuyến tính cố định, không phân biệt cường độ vận động, không có tài khoản người dùng nên không hỗ trợ nhiều thiết bị hay tính năng xã hội.\par
+
+Có thể thấy, chưa có giải pháp phổ biến nào kết hợp đồng thời: đo đạc vận động đáng tin cậy kể cả khi nhiều tài khoản dùng chung thiết bị, quy đổi chỉ số phụ theo công thức có cơ sở khoa học thay vì hệ số cố định, lời khuyên sức khỏe sinh bởi AI gắn với dữ liệu thực, và tính năng xã hội nhẹ (kết bạn, bảng xếp hạng, chia sẻ) trên cùng một ứng dụng nhỏ gọn, mã nguồn mở với người thực hiện. Đây là khoảng trống mà đề tài hướng tới lấp đầy ở quy mô một đồ án cá nhân.\par
+
+\subsection*{2.1.3. Tính năng quan trọng cần phát triển}
+\addcontentsline{toc}{subsection}{2.1.3. Tính năng quan trọng cần phát triển}
+
+Từ khảo sát trên, hệ thống cần đáp ứng các nhóm tính năng sau: xác thực tài khoản an toàn qua mã OTP và hỗ trợ đăng nhập nhanh bằng Google; đo bước chân thời gian thực có cơ chế cách ly đúng giữa các tài khoản dùng chung thiết bị; quy đổi số bước thành phút hoạt động, calo và quãng đường theo công thức có cơ sở; lưu trữ và hiển thị lại lịch sử theo ngày, tuần và theo từng giờ trong ngày; cho phép đặt mục tiêu cá nhân và nhận thông báo khi đạt mục tiêu; sinh lời khuyên sức khỏe một lần từ mô hình ngôn ngữ lớn dựa trên hồ sơ và lịch sử vận động; và tính năng xã hội nhẹ gồm kết bạn, bảng xếp hạng, chia sẻ tiến độ.\par
+
+\section*{2.2. Tổng quan chức năng}
+\addcontentsline{toc}{section}{2.2. Tổng quan chức năng}
+
+\subsection*{2.2.1. Phân tích tác nhân}
+\addcontentsline{toc}{subsection}{2.2.1. Phân tích tác nhân}
+
+Khác với một hệ thống quản trị có nhiều vai trò quản lý, đây là một ứng dụng cá nhân nên chỉ có một tác nhân người dùng duy nhất, không phân cấp vai trò quản trị. Hệ thống xác định hai tác nhân:\par
+
+\begin{itemize}
+  \item Người dùng: tác nhân chính, thực hiện toàn bộ các thao tác nghiệp vụ - đăng ký, đăng nhập, theo dõi hoạt động, nhận tư vấn, kết bạn và chia sẻ tiến độ.
+  \item Hệ thống/\allowbreak AI tư vấn: tác nhân đại diện cho các hành vi tự động không do người dùng trực tiếp thao tác - gửi email xác thực, tính toán chỉ số từ dữ liệu cảm biến, và gọi mô hình ngôn ngữ lớn để sinh lời khuyên.
+\end{itemize}
+
+\subsection*{2.2.2. Phân tích yêu cầu chức năng}
+\addcontentsline{toc}{subsection}{2.2.2. Phân tích yêu cầu chức năng}
+
+Hệ thống được chia thành sáu nhóm chức năng, trình bày chi tiết tại mục 2.3:\par
+
+\begin{itemize}
+  \item Nhóm 1 - Xác thực và quản lý tài khoản: đăng ký, xác thực OTP, đăng nhập (email/\allowbreak mật khẩu hoặc Google), đổi email, đăng xuất, xóa tài khoản.
+  \item Nhóm 2 - Hồ sơ cá nhân và cài đặt: xem/\allowbreak cập nhật hồ sơ, chọn ảnh đại diện, thiết lập mục tiêu, chọn giao diện sáng/\allowbreak tối/\allowbreak theo hệ thống, bật tắt thông báo.
+  \item Nhóm 3 - Theo dõi và phân tích hoạt động: xem số bước hôm nay, phút hoạt động/\allowbreak calo/\allowbreak quãng đường, dải tóm tắt 7 ngày, chọn ngày xem lại lịch sử, biểu đồ theo giờ.
+  \item Nhóm 4 - Tư vấn sức khỏe bằng AI: yêu cầu và xem lời khuyên do AI sinh ra, thử lại khi lỗi.
+  \item Nhóm 5 - Kết bạn và bảng xếp hạng: tìm kiếm, khám phá gợi ý, gửi/\allowbreak chấp nhận/\allowbreak từ chối/\allowbreak thu hồi lời mời, hủy kết bạn, xem danh sách bạn bè và bảng xếp hạng.
+  \item Nhóm 6 - Chia sẻ tiến độ: đăng bài, xem bảng tin, thích/\allowbreak bỏ thích bài đăng.
+\end{itemize}
+
+\subsection*{2.2.3. Phân tích yêu cầu phi chức năng}
+\addcontentsline{toc}{subsection}{2.2.3. Phân tích yêu cầu phi chức năng}
+
+Bảo mật (Security): mật khẩu băm bằng BCrypt, không lưu dạng văn bản thuần; xác thực bằng JSON Web Token có hạn sử dụng 24 giờ; tài khoản mới phải xác thực qua mã OTP gửi email trước khi đăng nhập; mọi endpoint truy cập dữ liệu người dùng khác (kết bạn, bảng xếp hạng, bảng tin) đều giới hạn phạm vi truy vấn ngay trong câu lệnh truy vấn cơ sở dữ liệu, không chỉ bằng điều kiện kiểm tra ở tầng ứng dụng.\par
+
+Tính đúng đắn dữ liệu (Correctness): số bước chân ghi nhận cho một tài khoản phải phản ánh đúng phần vận động thực của tài khoản đó, không bị cộng dồn nhầm từ tài khoản khác dùng chung thiết bị hoặc từ lần cài đặt lại ứng dụng; ràng buộc duy nhất ở tầng cơ sở dữ liệu (một bản ghi cho mỗi cặp người dùng - ngày, mỗi cặp người dùng - ngày - giờ) để một lần đồng bộ trùng lặp không tạo ra dữ liệu nhân đôi.\par
+
+Hiệu năng (Performance): việc đồng bộ bước chân lên máy chủ diễn ra định kỳ (khoảng 30 giây một lần) thay vì theo từng sự kiện bước đơn lẻ, nhằm giảm số lượng yêu cầu mạng; dữ liệu theo giờ chỉ giữ lại trong một cửa sổ 7 ngày gần nhất để giới hạn dung lượng lưu trữ.\par
+
+Khả dụng (Availability): ứng dụng vẫn hoạt động được ở chế độ chỉ xem khi mất kết nối mạng tạm thời (dữ liệu cục bộ vẫn hiển thị), và tự đồng bộ lại khi có kết nối trở lại.\par
+
+Khả năng mở rộng (Scalability): kiến trúc phân tầng rõ ràng ở cả máy chủ và ứng dụng di động, tham số cấu hình (địa chỉ máy chủ, khóa bí mật) đọc từ biến môi trường/\allowbreak tệp cấu hình thay vì mã cứng, cho phép đổi môi trường triển khai mà không phải sửa mã nguồn.\par
+
+\section*{2.3. Phân tích Use case}
+\addcontentsline{toc}{section}{2.3. Phân tích Use case}
+
+\subsection*{2.3.1. Sơ đồ use case tổng quan}
+\addcontentsline{toc}{subsection}{2.3.1. Sơ đồ use case tổng quan}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/uc_overview.pdf}
+\par\vspace{4pt}
+\label{fig1}\textbf{Hình 2.1. Sơ đồ use case tổng quan hệ thống}
+\end{figure}
+
+Hệ thống gồm một tác nhân chính "Người dùng" tương tác với sáu nhóm chức năng (UC1 đến UC6), cùng tác nhân phụ "Hệ thống/\allowbreak AI tư vấn" đại diện cho các hành vi tự động liên quan đến nhóm UC1 (gửi email xác thực) và UC4 (gọi mô hình ngôn ngữ lớn).\par
+
+\subsection*{2.3.2. Các nhóm use case}
+\addcontentsline{toc}{subsection}{2.3.2. Các nhóm use case}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/uc1_auth.pdf}
+\par\vspace{4pt}
+\label{fig2}\textbf{Hình 2.2. Nhóm UC1 - Xác thực và quản lý tài khoản}
+\end{figure}
+
+\label{tbl3}\noindent\textbf{Bảng 2.1. Nhóm UC1 - Xác thực và quản lý tài khoản}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.33cm}|p{11.10cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Mã} & \textbf{Tên use case} \\
+\hline
+\endhead
+UC1.1 & Đăng ký tài khoản bằng email \\
+\hline
+UC1.2 & Xác thực tài khoản bằng mã OTP \\
+\hline
+UC1.3 & Đăng nhập bằng email và mật khẩu \\
+\hline
+UC1.4 & Đăng nhập bằng Google \\
+\hline
+UC1.5 & Đổi địa chỉ email \\
+\hline
+UC1.6 & Đăng xuất \\
+\hline
+UC1.7 & Xóa tài khoản \\
+\hline
+UC1.8 & Quên mật khẩu \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/uc2_profile.pdf}
+\par\vspace{4pt}
+\label{fig4}\textbf{Hình 2.3. Nhóm UC2 - Hồ sơ cá nhân và cài đặt}
+\end{figure}
+
+\label{tbl5}\noindent\textbf{Bảng 2.2. Nhóm UC2 - Hồ sơ cá nhân và cài đặt}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.33cm}|p{11.10cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Mã} & \textbf{Tên use case} \\
+\hline
+\endhead
+UC2.1 & Xem và cập nhật hồ sơ cá nhân \\
+\hline
+UC2.2 & Chọn ảnh đại diện \\
+\hline
+UC2.3 & Thiết lập mục tiêu bước chân /\allowbreak  phút hoạt động /\allowbreak  calo \\
+\hline
+UC2.4 & Chọn giao diện sáng - tối - theo hệ thống \\
+\hline
+UC2.5 & Bật/\allowbreak tắt thông báo đạt mục tiêu \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/uc3_activity.pdf}
+\par\vspace{4pt}
+\label{fig6}\textbf{Hình 2.4. Nhóm UC3 - Theo dõi và phân tích hoạt động}
+\end{figure}
+
+\label{tbl7}\noindent\textbf{Bảng 2.3. Nhóm UC3 - Theo dõi và phân tích hoạt động}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.33cm}|p{11.10cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Mã} & \textbf{Tên use case} \\
+\hline
+\endhead
+UC3.1 & Xem số bước chân hôm nay theo thời gian thực \\
+\hline
+UC3.2 & Xem phút hoạt động, calo và quãng đường ước tính \\
+\hline
+UC3.3 & Xem dải tóm tắt 7 ngày gần nhất \\
+\hline
+UC3.4 & Chọn ngày bất kỳ để xem lại lịch sử \\
+\hline
+UC3.5 & Xem biểu đồ chi tiết theo từng giờ \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/uc4_consultant.pdf}
+\par\vspace{4pt}
+\label{fig8}\textbf{Hình 2.5. Nhóm UC4 - Tư vấn sức khỏe bằng AI}
+\end{figure}
+
+\label{tbl9}\noindent\textbf{Bảng 2.4. Nhóm UC4 - Tư vấn sức khỏe bằng AI}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.33cm}|p{11.10cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Mã} & \textbf{Tên use case} \\
+\hline
+\endhead
+UC4.1 & Yêu cầu nhận tư vấn sức khỏe \\
+\hline
+UC4.2 & Xem lời khuyên do AI tạo ra \\
+\hline
+UC4.3 & Thử lại khi có lỗi \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/uc5_friends.pdf}
+\par\vspace{4pt}
+\label{fig10}\textbf{Hình 2.6. Nhóm UC5 - Kết bạn và bảng xếp hạng}
+\end{figure}
+
+\label{tbl11}\noindent\textbf{Bảng 2.5. Nhóm UC5 - Kết bạn và bảng xếp hạng}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.33cm}|p{11.10cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Mã} & \textbf{Tên use case} \\
+\hline
+\endhead
+UC5.1 & Tìm kiếm người dùng theo tên \\
+\hline
+UC5.2 & Khám phá gợi ý kết bạn \\
+\hline
+UC5.3 & Gửi lời mời kết bạn \\
+\hline
+UC5.4 & Chấp nhận /\allowbreak  từ chối lời mời \\
+\hline
+UC5.5 & Thu hồi lời mời đã gửi \\
+\hline
+UC5.6 & Hủy kết bạn \\
+\hline
+UC5.7 & Xem danh sách bạn bè \\
+\hline
+UC5.8 & Xem bảng xếp hạng bước chân \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/uc6_share.pdf}
+\par\vspace{4pt}
+\label{fig12}\textbf{Hình 2.7. Nhóm UC6 - Chia sẻ tiến độ}
+\end{figure}
+
+\label{tbl13}\noindent\textbf{Bảng 2.6. Nhóm UC6 - Chia sẻ tiến độ}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.33cm}|p{11.10cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Mã} & \textbf{Tên use case} \\
+\hline
+\endhead
+UC6.1 & Đăng bài chia sẻ tiến độ trong ngày \\
+\hline
+UC6.2 & Xem bảng tin của bạn bè \\
+\hline
+UC6.3 & Thích /\allowbreak  bỏ thích bài đăng \\
+\hline
+\end{longtable}}
+
+\label{tbl14}\noindent\textbf{Bảng 2.7. Bảng tổng hợp số lượng use case theo nhóm}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{2.67cm}|p{8.89cm}|p{2.67cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Nhóm} & \textbf{Tên nhóm} & \textbf{Số lượng UC} \\
+\hline
+\endhead
+UC1 & Xác thực và quản lý tài khoản & 8 \\
+\hline
+UC2 & Hồ sơ cá nhân và cài đặt & 5 \\
+\hline
+UC3 & Theo dõi và phân tích hoạt động & 5 \\
+\hline
+UC4 & Tư vấn sức khỏe bằng AI & 3 \\
+\hline
+UC5 & Kết bạn và bảng xếp hạng & 8 \\
+\hline
+UC6 & Chia sẻ tiến độ & 3 \\
+\hline
+Tổng &  & 32 \\
+\hline
+\end{longtable}}
+
+\subsection*{2.3.3. Đặc tả Use case}
+\addcontentsline{toc}{subsection}{2.3.3. Đặc tả Use case}
+
+Phần này trình bày đặc tả chi tiết của toàn bộ 32 use case, theo đúng thứ tự của từng nhóm UC1-UC6 tại các mục 2.3.3.1-2.3.3.6. Ba use case mang tính đại diện cho mức độ phức tạp nghiệp vụ cao nhất của hệ thống - UC3.1 (đồng bộ bước chân), UC4.1 (tư vấn AI) và UC5.3 (kết bạn hai chiều) - được trình bày kèm thêm biểu đồ tuần tự minh họa tương tác giữa các thành phần, ngay tại vị trí của chúng trong nhóm tương ứng.\par
+
+\subsubsection*{2.3.3.1. Nhóm UC1 - Xác thực và quản lý tài khoản}
+\addcontentsline{toc}{subsubsection}{2.3.3.1. Nhóm UC1 - Xác thực và quản lý tài khoản}
+
+\noindent \textbf{UC1.1 - Đăng ký tài khoản bằng email}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC1.1 \\
+\hline
+Tên use case & Đăng ký tài khoản bằng email \\
+\hline
+Mô tả & Người dùng tạo tài khoản mới bằng email, mật khẩu và tên người dùng. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Email chưa được đăng ký trong hệ thống. \\
+\hline
+Luồng chính & 1. Nhập email, mật khẩu, tên người dùng.\newline 2. Hệ thống kiểm tra email và tên người dùng chưa tồn tại.\newline 3. Băm mật khẩu bằng BCrypt, tạo tài khoản ở trạng thái chưa xác thực.\newline 4. Sinh mã OTP 6 chữ số, gửi qua email bằng Amazon SES. \\
+\hline
+Luồng ngoại lệ & Email hoặc tên người dùng đã tồn tại → báo lỗi, không tạo tài khoản. \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_register.pdf}
+\par\vspace{4pt}
+\label{fig15}\textbf{Hình 2.8. Biểu đồ tuần tự đăng ký tài khoản}
+\end{figure}
+
+\noindent \textbf{UC1.2 - Xác thực tài khoản bằng mã OTP}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC1.2 \\
+\hline
+Tên use case & Xác thực tài khoản bằng mã OTP \\
+\hline
+Mô tả & Xác nhận quyền sở hữu email bằng mã OTP để kích hoạt tài khoản. \\
+\hline
+Tác nhân & Người dùng, Hệ thống \\
+\hline
+Điều kiện tiên quyết & Tài khoản đã được tạo nhưng chưa xác thực; có mã OTP đang hiệu lực. \\
+\hline
+Luồng chính & 1. Nhập mã OTP.\newline 2. Hệ thống kiểm tra mã đúng và còn hiệu lực trong 10 phút.\newline 3. Kích hoạt tài khoản, cấp JWT access token. \\
+\hline
+Luồng ngoại lệ & Mã sai hoặc hết hạn → báo lỗi, cho phép gửi lại mã mới. \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_verify_otp.pdf}
+\par\vspace{4pt}
+\label{fig16}\textbf{Hình 2.9. Biểu đồ tuần tự xác thực tài khoản bằng mã OTP}
+\end{figure}
+
+\noindent \textbf{UC1.3 - Đăng nhập bằng email và mật khẩu}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC1.3 \\
+\hline
+Tên use case & Đăng nhập bằng email và mật khẩu \\
+\hline
+Mô tả & Xác thực để truy cập hệ thống bằng email và mật khẩu đã đăng ký. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã có tài khoản và đã xác thực OTP. \\
+\hline
+Luồng chính & 1. Nhập email và mật khẩu.\newline 2. Hệ thống kiểm tra khớp mật khẩu đã băm.\newline 3. Kiểm tra tài khoản đã xác thực email.\newline 4. Cấp JWT access token, hiệu lực 24 giờ. \\
+\hline
+Luồng ngoại lệ & Sai email/\allowbreak mật khẩu → báo lỗi chung, không phân biệt sai ở trường nào để tránh lộ thông tin tài khoản tồn tại. \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_login.pdf}
+\par\vspace{4pt}
+\label{fig17}\textbf{Hình 2.10. Biểu đồ tuần tự đăng nhập bằng email và mật khẩu}
+\end{figure}
+
+\noindent \textbf{UC1.4 - Đăng nhập bằng Google}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC1.4 \\
+\hline
+Tên use case & Đăng nhập bằng Google \\
+\hline
+Mô tả & Xác thực nhanh bằng tài khoản Google thay vì nhập mật khẩu. \\
+\hline
+Tác nhân & Người dùng, Hệ thống \\
+\hline
+Điều kiện tiên quyết & Thiết bị đã đăng nhập ít nhất một tài khoản Google. \\
+\hline
+Luồng chính & 1. Chọn tài khoản Google.\newline 2. Ứng dụng nhận token định danh từ Google.\newline 3. Máy chủ xác minh token đúng audience của ứng dụng.\newline 4. Tạo tài khoản mới nếu chưa có, hoặc đăng nhập tài khoản đã liên kết; cấp JWT. \\
+\hline
+Luồng ngoại lệ & Token không hợp lệ hoặc sai audience → từ chối xác thực. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC1.5 - Đổi địa chỉ email}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC1.5 \\
+\hline
+Tên use case & Đổi địa chỉ email \\
+\hline
+Mô tả & Thay đổi email đăng nhập, xác thực bằng mã OTP gửi tới email mới. \\
+\hline
+Tác nhân & Người dùng, Hệ thống \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập; email mới chưa được tài khoản khác sử dụng. \\
+\hline
+Luồng chính & 1. Nhập email mới.\newline 2. Hệ thống lưu tạm (pending\_\allowbreak email), sinh mã OTP, gửi tới email mới.\newline 3. Người dùng nhập mã OTP.\newline 4. Cập nhật email chính thức trong một giao dịch duy nhất. \\
+\hline
+Luồng ngoại lệ & Email mới đã tồn tại → báo lỗi. Mã OTP sai/\allowbreak hết hạn → báo lỗi, email chưa thay đổi. \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_change_email.pdf}
+\par\vspace{4pt}
+\label{fig18}\textbf{Hình 2.11. Biểu đồ tuần tự đổi địa chỉ email}
+\end{figure}
+
+\noindent \textbf{UC1.6 - Đăng xuất}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC1.6 \\
+\hline
+Tên use case & Đăng xuất \\
+\hline
+Mô tả & Kết thúc phiên đăng nhập hiện tại trên thiết bị. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Nhấn "Đăng xuất".\newline 2. Xóa JWT khỏi bộ nhớ an toàn của thiết bị.\newline 3. Điều hướng về màn hình đăng nhập. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC1.7 - Xóa tài khoản}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC1.7 \\
+\hline
+Tên use case & Xóa tài khoản \\
+\hline
+Mô tả & Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu liên quan. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Xác nhận xóa tài khoản trong Cài đặt.\newline 2. Hệ thống xóa dữ liệu bước chân, kết bạn, bài đăng liên quan trước.\newline 3. Xóa hồ sơ và tài khoản.\newline 4. Vô hiệu JWT hiện tại ngay lập tức. \\
+\hline
+Luồng ngoại lệ & Không xác nhận lại → hủy thao tác, không xóa gì. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC1.8 - Quên mật khẩu}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC1.8 \\
+\hline
+Tên use case & Quên mật khẩu \\
+\hline
+Mô tả & Đặt lại mật khẩu khi người dùng không nhớ mật khẩu hiện tại, xác thực bằng mã gửi tới email tài khoản. \\
+\hline
+Tác nhân & Người dùng, Hệ thống \\
+\hline
+Điều kiện tiên quyết & Chưa đăng nhập; có một tài khoản gắn với email được nhập (không bắt buộc người gọi phải biết trước). \\
+\hline
+Luồng chính & 1. Nhập email tài khoản tại màn hình Quên mật khẩu.\newline 2. Hệ thống kiểm tra tài khoản có tồn tại hay không, nhưng luôn phản hồi cùng một thông báo chung bất kể kết quả.\newline 3. Nếu tài khoản tồn tại, sinh mã 6 chữ số, hiệu lực 15 phút, gửi qua email.\newline 4. Người dùng nhập mã cùng mật khẩu mới và xác nhận mật khẩu.\newline 5. Hệ thống kiểm tra mã đúng, còn hạn và hai mật khẩu khớp nhau, cập nhật mật khẩu mới, cấp JWT. \\
+\hline
+Luồng ngoại lệ & Mã sai/\allowbreak hết hạn hoặc hai mật khẩu không khớp → báo lỗi, mật khẩu cũ giữ nguyên. Email không thuộc tài khoản nào → không gửi email nhưng vẫn phản hồi thông báo chung như trường hợp thành công, tránh lộ thông tin tài khoản nào đã đăng ký. \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_forgot_password.pdf}
+\par\vspace{4pt}
+\label{fig19}\textbf{Hình 2.12. Biểu đồ tuần tự quên mật khẩu}
+\end{figure}
+
+\subsubsection*{2.3.3.2. Nhóm UC2 - Hồ sơ cá nhân và cài đặt}
+\addcontentsline{toc}{subsubsection}{2.3.3.2. Nhóm UC2 - Hồ sơ cá nhân và cài đặt}
+
+\noindent \textbf{UC2.1 - Xem và cập nhật hồ sơ cá nhân}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC2.1 \\
+\hline
+Tên use case & Xem và cập nhật hồ sơ cá nhân \\
+\hline
+Mô tả & Xem và chỉnh sửa thông tin cá nhân: họ tên, mô tả, tuổi, cân nặng, chiều cao, giới tính. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Mở màn hình hồ sơ.\newline 2. Sửa trường muốn thay đổi.\newline 3. Lưu lại, chỉ cập nhật trường đã sửa. \\
+\hline
+Luồng ngoại lệ & Họ tên dưới 2 ký tự → báo lỗi, không lưu. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC2.2 - Chọn ảnh đại diện}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC2.2 \\
+\hline
+Tên use case & Chọn ảnh đại diện \\
+\hline
+Mô tả & Chọn một ảnh đại diện trong danh sách có sẵn. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Mở bộ chọn ảnh đại diện.\newline 2. Chọn một ảnh.\newline 3. Cập nhật avatarId, hiển thị ngay trên thẻ hồ sơ, danh sách bạn bè và bảng xếp hạng. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC2.3 - Thiết lập mục tiêu vận động}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC2.3 \\
+\hline
+Tên use case & Thiết lập mục tiêu vận động \\
+\hline
+Mô tả & Đặt mục tiêu bước chân, phút hoạt động và lượng calo mỗi ngày. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Nhập ba giá trị mục tiêu.\newline 2. Lưu vào hồ sơ.\newline 3. Vòng tiến độ và thẻ chỉ số trên Dashboard cập nhật theo mục tiêu mới ngay khi quay lại tab, không cần khởi động lại ứng dụng. \\
+\hline
+Luồng ngoại lệ & Giá trị bằng 0 hoặc âm → báo lỗi. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC2.4 - Chọn giao diện sáng - tối - theo hệ thống}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC2.4 \\
+\hline
+Tên use case & Chọn giao diện sáng - tối - theo hệ thống \\
+\hline
+Mô tả & Đổi bảng màu hiển thị toàn ứng dụng. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Chọn một trong ba chế độ.\newline 2. Lưu lựa chọn cục bộ trên thiết bị.\newline 3. Áp dụng ngay cho toàn bộ màn hình. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC2.5 - Bật/\allowbreak tắt thông báo đạt mục tiêu}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC2.5 \\
+\hline
+Tên use case & Bật/\allowbreak tắt thông báo đạt mục tiêu \\
+\hline
+Mô tả & Cho phép bật hoặc tắt thông báo cục bộ khi đạt mục tiêu trong ngày. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Bật/\allowbreak tắt công tắc trong Cài đặt.\newline 2. Lưu lựa chọn. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\subsubsection*{2.3.3.3. Nhóm UC3 - Theo dõi và phân tích hoạt động}
+\addcontentsline{toc}{subsubsection}{2.3.3.3. Nhóm UC3 - Theo dõi và phân tích hoạt động}
+
+\noindent \textbf{UC3.1 - Xem số bước chân hôm nay theo thời gian thực}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC3.1 \\
+\hline
+Tên use case & Xem số bước chân hôm nay theo thời gian thực \\
+\hline
+Mô tả & Ứng dụng đọc số bước từ cảm biến phần cứng, quy đổi về đúng tài khoản đang đăng nhập và đồng bộ định kỳ lên máy chủ. \\
+\hline
+Tác nhân & Người dùng, Hệ thống \\
+\hline
+Điều kiện tiên quyết & Người dùng đã đăng nhập và cấp quyền truy cập cảm biến vận động. \\
+\hline
+Điều kiện sau & Số bước hôm nay của đúng tài khoản đang đăng nhập được cập nhật trên máy chủ và hiển thị trên màn hình. \\
+\hline
+Luồng chính & 1. Cảm biến phát sinh sự kiện số bước cộng dồn mới.\newline 2. Ứng dụng đọc mốc tham chiếu (checkpoint) dùng chung toàn thiết bị.\newline 3. Tính phần chênh lệch (delta) so với checkpoint, cộng vào tổng riêng của tài khoản đang đăng nhập.\newline 4. Cập nhật checkpoint bằng giá trị cảm biến vừa đọc.\newline 5. Gửi tổng mới lên máy chủ theo chu kỳ 30 giây (PUT /\allowbreak steps/\allowbreak \{date\}). \\
+\hline
+Luồng ngoại lệ & Chênh lệch mang giá trị âm (thiết bị vừa khởi động lại, cảm biến reset về 0) → coi giá trị cảm biến hiện tại là mốc tham chiếu mới, không trừ ra số âm. \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_step_sync.pdf}
+\par\vspace{4pt}
+\label{fig20}\textbf{Hình 2.13. Biểu đồ tuần tự đồng bộ số bước chân lên máy chủ}
+\end{figure}
+
+\noindent \textbf{UC3.2 - Xem phút hoạt động, calo và quãng đường ước tính}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC3.2 \\
+\hline
+Tên use case & Xem phút hoạt động, calo và quãng đường ước tính \\
+\hline
+Mô tả & Hiển thị các chỉ số phụ suy ra từ số bước và hồ sơ cá nhân. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã có dữ liệu bước chân trong ngày. \\
+\hline
+Luồng chính & 1. Mở màn hình Hoạt động hôm nay.\newline 2. Hệ thống tính phút hoạt động theo cửa sổ trượt (mục 2.9.2).\newline 3. Tính lượng calo theo MET kết hợp BMR (mục 2.9.3).\newline 4. Tính quãng đường theo số bước nhân độ dài sải chân suy từ chiều cao. \\
+\hline
+Luồng ngoại lệ & Hồ sơ thiếu cân nặng/\allowbreak chiều cao → dùng giá trị mặc định hợp lý, không chặn hiển thị. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC3.3 - Xem dải tóm tắt 7 ngày gần nhất}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC3.3 \\
+\hline
+Tên use case & Xem dải tóm tắt 7 ngày gần nhất \\
+\hline
+Mô tả & Hiển thị tổng quan 7 ngày gần nhất dưới dạng dải cột. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Mở màn hình Hoạt động hôm nay.\newline 2. Hệ thống lấy dữ liệu tổng hợp theo ngày của 7 ngày gần nhất.\newline 3. Hiển thị dải cột, đánh dấu ngày hôm nay. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC3.4 - Chọn ngày bất kỳ để xem lại lịch sử}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC3.4 \\
+\hline
+Tên use case & Chọn ngày bất kỳ để xem lại lịch sử \\
+\hline
+Mô tả & Xem lại số liệu một ngày trong quá khứ. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Ngày chọn không ở tương lai. \\
+\hline
+Luồng chính & 1. Chạm vào một cột trong dải 7 ngày hoặc mở lịch chọn ngày.\newline 2. Gửi yêu cầu lấy dữ liệu đã lưu của ngày đó.\newline 3. Hiển thị số liệu tổng hợp của ngày đã chọn. \\
+\hline
+Luồng ngoại lệ & Chọn ngày trong tương lai → không cho chọn. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC3.5 - Xem biểu đồ chi tiết theo từng giờ}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC3.5 \\
+\hline
+Tên use case & Xem biểu đồ chi tiết theo từng giờ \\
+\hline
+Mô tả & Hiển thị biểu đồ 24 giờ cho số bước, phút hoạt động và calo. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Ngày được chọn nằm trong 7 ngày gần nhất (giới hạn lưu trữ dữ liệu theo giờ). \\
+\hline
+Luồng chính & 1. Mở biểu đồ theo giờ của ngày đang xem.\newline 2. Hệ thống lấy dữ liệu 24 giờ đã lưu.\newline 3. Vẽ biểu đồ cột theo từng chỉ số. \\
+\hline
+Luồng ngoại lệ & Ngày quá 7 ngày trước → hiển thị thông báo chỉ khả dụng cho 7 ngày gần nhất thay vì biểu đồ rỗng. \\
+\hline
+\end{longtable}}
+
+\subsubsection*{2.3.3.4. Nhóm UC4 - Tư vấn sức khỏe bằng AI}
+\addcontentsline{toc}{subsubsection}{2.3.3.4. Nhóm UC4 - Tư vấn sức khỏe bằng AI}
+
+\noindent \textbf{UC4.1 - Yêu cầu nhận tư vấn sức khỏe}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC4.1 \\
+\hline
+Tên use case & Yêu cầu nhận tư vấn sức khỏe \\
+\hline
+Mô tả & Người dùng nhấn nút để nhận một lời khuyên sức khỏe sinh bởi mô hình ngôn ngữ lớn, dựa trên hồ sơ và 14 ngày dữ liệu vận động gần nhất. \\
+\hline
+Tác nhân & Người dùng, Hệ thống/\allowbreak AI tư vấn \\
+\hline
+Điều kiện tiên quyết & Người dùng đã đăng nhập; chưa gọi tính năng này trong vòng 30 giây trước đó. \\
+\hline
+Điều kiện sau & Một đoạn lời khuyên văn bản được hiển thị; không lưu lại lịch sử hội thoại. \\
+\hline
+Luồng chính & 1. Người dùng nhấn "Nhận tư vấn".\newline 2. Hệ thống kiểm tra thời gian chờ 30 giây kể từ lần gọi trước.\newline 3. Lấy hồ sơ và 14 ngày dữ liệu bước chân gần nhất từ cơ sở dữ liệu.\newline 4. Tổng hợp thành đoạn mô tả ngắn gọn (trường chưa có dữ liệu ghi rõ "chưa cung cấp" thay vì bỏ trống).\newline 5. Gửi yêu cầu sinh lời khuyên đến mô hình Gemini.\newline 6. Hiển thị lời khuyên nhận được cho người dùng. \\
+\hline
+Luồng ngoại lệ & Gọi lại trong vòng 30 giây → từ chối với mã lỗi 400, kèm thông báo thời gian còn lại, không tính là một lượt gọi tới mô hình. Mô hình trả về lỗi → hiển thị thẻ lỗi kèm nút thử lại. \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_consultant.pdf}
+\par\vspace{4pt}
+\label{fig21}\textbf{Hình 2.14. Biểu đồ tuần tự nhận tư vấn sức khỏe từ AI}
+\end{figure}
+
+\noindent \textbf{UC4.2 - Xem lời khuyên do AI tạo ra}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC4.2 \\
+\hline
+Tên use case & Xem lời khuyên do AI tạo ra \\
+\hline
+Mô tả & Hiển thị đoạn lời khuyên nhận được từ mô hình ngôn ngữ lớn. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã gọi thành công UC4.1. \\
+\hline
+Luồng chính & 1. Nhận phản hồi từ máy chủ.\newline 2. Hiển thị thành thẻ lời khuyên trên màn hình. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC4.3 - Thử lại khi có lỗi}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC4.3 \\
+\hline
+Tên use case & Thử lại khi có lỗi \\
+\hline
+Mô tả & Gọi lại yêu cầu tư vấn sau khi lần gọi trước thất bại. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Lần gọi trước đã kết thúc bằng lỗi (không phải do giới hạn tần suất). \\
+\hline
+Luồng chính & 1. Nhấn nút thử lại trên thẻ lỗi.\newline 2. Gửi lại yêu cầu tư vấn.\newline 3. Hiển thị kết quả mới nếu thành công. \\
+\hline
+Luồng ngoại lệ & Vẫn lỗi → tiếp tục hiển thị thẻ lỗi, cho thử lại. \\
+\hline
+\end{longtable}}
+
+\subsubsection*{2.3.3.5. Nhóm UC5 - Kết bạn và bảng xếp hạng}
+\addcontentsline{toc}{subsubsection}{2.3.3.5. Nhóm UC5 - Kết bạn và bảng xếp hạng}
+
+\noindent \textbf{UC5.1 - Tìm kiếm người dùng theo tên}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC5.1 \\
+\hline
+Tên use case & Tìm kiếm người dùng theo tên \\
+\hline
+Mô tả & Tìm người dùng khác theo tên hiển thị. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Nhập từ khóa tìm kiếm.\newline 2. Hệ thống trả về danh sách người dùng khớp tên, loại trừ chính mình. \\
+\hline
+Luồng ngoại lệ & Không có kết quả khớp → hiển thị thông báo rỗng. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC5.2 - Khám phá gợi ý kết bạn}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC5.2 \\
+\hline
+Tên use case & Khám phá gợi ý kết bạn \\
+\hline
+Mô tả & Hiển thị danh sách gợi ý người dùng chưa là bạn bè. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Mở tab Khám phá.\newline 2. Hệ thống trả về danh sách người dùng chưa có quan hệ bạn bè với mình. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC5.3 - Gửi lời mời kết bạn}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC5.3 \\
+\hline
+Tên use case & Gửi lời mời kết bạn \\
+\hline
+Mô tả & Người dùng A gửi lời mời kết bạn đến người dùng B; nếu B đã gửi lời mời cho A trước đó, hệ thống tự động ghép thành bạn bè thay vì tạo hai lời mời song song. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & A và B chưa phải là bạn bè, chưa có lời mời đang chờ theo cùng chiều A → B. \\
+\hline
+Điều kiện sau & Có một bản ghi lời mời ở trạng thái PENDING (từ A đến B) hoặc ACCEPTED (nếu trùng lời mời ngược chiều). \\
+\hline
+Luồng chính & 1. A tìm kiếm và chọn B.\newline 2. Hệ thống kiểm tra B đã gửi lời mời cho A trước đó hay chưa (chiều ngược lại).\newline 3a. Nếu có: tự động chuyển lời mời của B sang ACCEPTED, A và B trở thành bạn bè ngay.\newline 3b. Nếu không: tạo lời mời mới, trạng thái PENDING, từ A đến B, chờ B phản hồi. \\
+\hline
+Luồng ngoại lệ & A và B đã là bạn bè hoặc đã có lời mời PENDING cùng chiều → báo lỗi, không tạo bản ghi trùng (ràng buộc duy nhất trên cặp người gửi - người nhận ở tầng cơ sở dữ liệu). \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_friend_request.pdf}
+\par\vspace{4pt}
+\label{fig22}\textbf{Hình 2.15. Biểu đồ tuần tự gửi và chấp nhận lời mời kết bạn}
+\end{figure}
+
+\noindent \textbf{UC5.4 - Chấp nhận /\allowbreak  từ chối lời mời}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC5.4 \\
+\hline
+Tên use case & Chấp nhận /\allowbreak  từ chối lời mời \\
+\hline
+Mô tả & Phản hồi một lời mời kết bạn đang chờ. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Có lời mời PENDING gửi đến chính mình. \\
+\hline
+Luồng chính & 1. Mở danh sách lời mời đến.\newline 2. Chọn chấp nhận hoặc từ chối.\newline 3. Hệ thống cập nhật trạng thái ACCEPTED hoặc DECLINED, chỉ áp dụng cho lời mời có người nhận đúng là người gọi. \\
+\hline
+Luồng ngoại lệ & Lời mời không thuộc về người gọi → bị từ chối ở tầng truy vấn, coi như không tồn tại. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC5.5 - Thu hồi lời mời đã gửi}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC5.5 \\
+\hline
+Tên use case & Thu hồi lời mời đã gửi \\
+\hline
+Mô tả & Hủy một lời mời do chính mình gửi, còn đang chờ phản hồi. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Lời mời đang ở trạng thái PENDING do chính mình gửi. \\
+\hline
+Luồng chính & 1. Mở danh sách lời mời đã gửi.\newline 2. Chọn thu hồi.\newline 3. Xóa bản ghi lời mời. \\
+\hline
+Luồng ngoại lệ & Lời mời đã được phản hồi (ACCEPTED/\allowbreak DECLINED) → không cho thu hồi. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC5.6 - Hủy kết bạn}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC5.6 \\
+\hline
+Tên use case & Hủy kết bạn \\
+\hline
+Mô tả & Kết thúc quan hệ bạn bè với một người dùng. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đang là bạn bè. \\
+\hline
+Luồng chính & 1. Chọn "Hủy kết bạn" trên một người bạn.\newline 2. Xác nhận.\newline 3. Xóa quan hệ bạn bè. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC5.7 - Xem danh sách bạn bè}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC5.7 \\
+\hline
+Tên use case & Xem danh sách bạn bè \\
+\hline
+Mô tả & Hiển thị danh sách bạn bè kèm số bước hôm nay. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Mở tab Bạn bè.\newline 2. Hệ thống trả về danh sách những người có quan hệ ACCEPTED với mình. \\
+\hline
+Luồng ngoại lệ & Chưa có bạn bè nào → hiển thị trạng thái rỗng. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC5.8 - Xem bảng xếp hạng bước chân}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC5.8 \\
+\hline
+Tên use case & Xem bảng xếp hạng bước chân \\
+\hline
+Mô tả & Xếp hạng bạn bè theo tổng số bước trong tuần. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Mở tab Xếp hạng.\newline 2. Hệ thống tổng hợp số bước trong tuần của mình và bạn bè.\newline 3. Sắp xếp giảm dần, hiển thị thứ hạng. \\
+\hline
+Luồng ngoại lệ & Chưa có bạn bè nào → hiển thị trạng thái rỗng. \\
+\hline
+\end{longtable}}
+
+\subsubsection*{2.3.3.6. Nhóm UC6 - Chia sẻ tiến độ}
+\addcontentsline{toc}{subsubsection}{2.3.3.6. Nhóm UC6 - Chia sẻ tiến độ}
+
+\noindent \textbf{UC6.1 - Đăng bài chia sẻ tiến độ trong ngày}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC6.1 \\
+\hline
+Tên use case & Đăng bài chia sẻ tiến độ trong ngày \\
+\hline
+Mô tả & Chia sẻ số liệu vận động hôm nay lên bảng tin. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Chọn "Chia sẻ tiến độ hôm nay".\newline 2. Hệ thống lấy số liệu bước chân/\allowbreak phút hoạt động/\allowbreak calo và mục tiêu hiện tại.\newline 3. Tạo bài đăng mới. \\
+\hline
+Luồng ngoại lệ & Không có. \\
+\hline
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_post_feed.pdf}
+\par\vspace{4pt}
+\label{fig23}\textbf{Hình 2.16. Biểu đồ tuần tự đăng bài chia sẻ tiến độ và thích bài đăng}
+\end{figure}
+
+\noindent \textbf{UC6.2 - Xem bảng tin của bạn bè}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC6.2 \\
+\hline
+Tên use case & Xem bảng tin của bạn bè \\
+\hline
+Mô tả & Xem các bài đăng chia sẻ tiến độ của bạn bè. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Đã đăng nhập. \\
+\hline
+Luồng chính & 1. Mở tab Bảng tin.\newline 2. Hệ thống trả về bài đăng của riêng những người đã là bạn bè, mới nhất trước, có phân trang. \\
+\hline
+Luồng ngoại lệ & Cuộn tới cuối danh sách hiện có → tải thêm trang tiếp theo. \\
+\hline
+\end{longtable}}
+
+\noindent \textbf{UC6.3 - Thích /\allowbreak  bỏ thích bài đăng}\par
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Trường} & \textbf{Nội dung} \\
+\hline
+\endhead
+Mã use case & UC6.3 \\
+\hline
+Tên use case & Thích /\allowbreak  bỏ thích bài đăng \\
+\hline
+Mô tả & Bày tỏ sự ủng hộ với một bài đăng của bạn bè. \\
+\hline
+Tác nhân & Người dùng \\
+\hline
+Điều kiện tiên quyết & Bài đăng đang hiển thị trên bảng tin. \\
+\hline
+Luồng chính & 1. Nhấn biểu tượng thích.\newline 2. Hệ thống ghi nhận lượt thích (ràng buộc duy nhất người dùng - bài đăng).\newline 3. Nhấn lại để bỏ thích, xóa lượt thích đã ghi. \\
+\hline
+Luồng ngoại lệ & Thích một bài đã thích trước đó → không tạo lượt thích trùng. \\
+\hline
+\end{longtable}}
+
+\section*{2.4. Quy trình hoạt động}
+\addcontentsline{toc}{section}{2.4. Quy trình hoạt động}
+
+Phần này trình bày mười quy trình nghiệp vụ quan trọng nhất của hệ thống bằng biểu đồ hoạt động. Biểu đồ tuần tự minh họa tương tác giữa người dùng, ứng dụng, máy chủ và các thành phần bên ngoài cho từng use case liên quan được trình bày kèm đặc tả chi tiết tại mục 2.3.3.\par
+
+\subsection*{2.4.1. Quy trình 1 - Đăng ký tài khoản và xác thực OTP}
+\addcontentsline{toc}{subsection}{2.4.1. Quy trình 1 - Đăng ký tài khoản và xác thực OTP}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_register.pdf}
+\par\vspace{4pt}
+\label{fig24}\textbf{Hình 2.17. Biểu đồ hoạt động đăng ký tài khoản và xác thực OTP}
+\end{figure}
+
+\subsection*{2.4.2. Quy trình 2 - Đăng nhập}
+\addcontentsline{toc}{subsection}{2.4.2. Quy trình 2 - Đăng nhập}
+
+Người dùng có thể đăng nhập bằng email/\allowbreak mật khẩu hoặc bằng tài khoản Google. Với đường dẫn email, hệ thống kiểm tra tài khoản đã xác thực OTP hay chưa trước khi cấp JWT; nếu hồ sơ cá nhân chưa hoàn tất (ví dụ lần đầu đăng nhập bằng Google), ứng dụng chuyển sang màn hình thiết lập hồ sơ thay vì vào thẳng màn hình chính.\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_login.pdf}
+\par\vspace{4pt}
+\label{fig25}\textbf{Hình 2.18. Biểu đồ hoạt động đăng nhập}
+\end{figure}
+
+\subsection*{2.4.3. Quy trình 3 - Đồng bộ bước chân khi nhiều tài khoản dùng chung thiết bị}
+\addcontentsline{toc}{subsection}{2.4.3. Quy trình 3 - Đồng bộ bước chân khi nhiều tài khoản dùng chung thiết bị}
+
+Đây là quy trình trung tâm của toàn hệ thống, giải quyết trực tiếp vấn đề đặt ra tại mục 1.1. Chi tiết thuật toán tại mục 2.9.1.\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_step_tracking.pdf}
+\par\vspace{4pt}
+\label{fig26}\textbf{Hình 2.19. Biểu đồ hoạt động đồng bộ bước chân khi nhiều tài khoản dùng chung thiết bị}
+\end{figure}
+
+\subsection*{2.4.4. Quy trình 4 - Tính phút hoạt động theo cửa sổ trượt}
+\addcontentsline{toc}{subsection}{2.4.4. Quy trình 4 - Tính phút hoạt động theo cửa sổ trượt}
+
+Thay vì gộp bước theo từng phút lịch cố định (00-59 giây), hệ thống dùng một cửa sổ trượt 30 giây để quyết định một khoảng thời gian có được tính là "đang hoạt động" hay không, tránh bỏ sót các đợt đi bộ ngắt quãng rơi vào ranh giới phút lịch. Chi tiết thuật toán tại mục 2.9.2.\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_active_minutes.pdf}
+\par\vspace{4pt}
+\label{fig27}\textbf{Hình 2.20. Biểu đồ hoạt động tính phút hoạt động theo cửa sổ trượt}
+\end{figure}
+
+\subsection*{2.4.5. Quy trình 5 - Đổi địa chỉ email}
+\addcontentsline{toc}{subsection}{2.4.5. Quy trình 5 - Đổi địa chỉ email}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_change_email.pdf}
+\par\vspace{4pt}
+\label{fig28}\textbf{Hình 2.21. Biểu đồ hoạt động đổi địa chỉ email}
+\end{figure}
+
+\subsection*{2.4.6. Quy trình 6 - Gửi và chấp nhận lời mời kết bạn}
+\addcontentsline{toc}{subsection}{2.4.6. Quy trình 6 - Gửi và chấp nhận lời mời kết bạn}
+
+Đặc tả đầy đủ kèm biểu đồ tuần tự của quy trình này được trình bày tại mục 2.3.3.5 (UC5.3).\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_friend_request.pdf}
+\par\vspace{4pt}
+\label{fig29}\textbf{Hình 2.22. Biểu đồ hoạt động gửi và chấp nhận lời mời kết bạn}
+\end{figure}
+
+\subsection*{2.4.7. Quy trình 7 - Nhận tư vấn sức khỏe từ AI}
+\addcontentsline{toc}{subsection}{2.4.7. Quy trình 7 - Nhận tư vấn sức khỏe từ AI}
+
+Đặc tả đầy đủ kèm biểu đồ tuần tự của quy trình này được trình bày tại mục 2.3.3.4 (UC4.1).\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_consultant.pdf}
+\par\vspace{4pt}
+\label{fig30}\textbf{Hình 2.23. Biểu đồ hoạt động nhận tư vấn sức khỏe từ AI}
+\end{figure}
+
+\subsection*{2.4.8. Quy trình 8 - Đăng bài chia sẻ tiến độ và tương tác}
+\addcontentsline{toc}{subsection}{2.4.8. Quy trình 8 - Đăng bài chia sẻ tiến độ và tương tác}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_post_create.pdf}
+\par\vspace{4pt}
+\label{fig31}\textbf{Hình 2.24. Biểu đồ hoạt động đăng bài chia sẻ tiến độ}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_post_like.pdf}
+\par\vspace{4pt}
+\label{fig32}\textbf{Hình 2.25. Biểu đồ hoạt động thích /\allowbreak  bỏ thích bài đăng}
+\end{figure}
+
+\subsection*{2.4.9. Quy trình 9 - Thiết lập mục tiêu và thông báo khi đạt mục tiêu}
+\addcontentsline{toc}{subsection}{2.4.9. Quy trình 9 - Thiết lập mục tiêu và thông báo khi đạt mục tiêu}
+
+Mỗi lần đồng bộ dữ liệu, hệ thống so sánh số liệu hôm nay với mục tiêu người dùng đã lưu trong hồ sơ. Khi một mục tiêu vừa được vượt qua lần đầu trong ngày, ứng dụng hiển thị một thông báo cục bộ chúc mừng và đánh dấu đã thông báo để không lặp lại nhiều lần trong cùng một ngày.\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_goal_setting.pdf}
+\par\vspace{4pt}
+\label{fig33}\textbf{Hình 2.26. Biểu đồ hoạt động thiết lập mục tiêu vận động}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_goal_notify.pdf}
+\par\vspace{4pt}
+\label{fig34}\textbf{Hình 2.27. Biểu đồ hoạt động thông báo khi đạt mục tiêu}
+\end{figure}
+
+\subsection*{2.4.10. Quy trình 10 - Quên mật khẩu}
+\addcontentsline{toc}{subsection}{2.4.10. Quy trình 10 - Quên mật khẩu}
+
+Người dùng quên mật khẩu nhập email tài khoản để yêu cầu đặt lại. Máy chủ luôn trả về cùng một thông báo chung bất kể email đó có thuộc về một tài khoản đã đăng ký hay không, nhằm tránh để lộ qua phản hồi API xem một địa chỉ email cụ thể đã được dùng để đăng ký tài khoản trên hệ thống hay chưa; nếu tài khoản tồn tại, một mã đặt lại mật khẩu 6 chữ số được gửi tới đúng email đó, tái sử dụng cùng cơ chế mã OTP và cùng khoảng thời gian hiệu lực 15 phút với luồng xác thực đăng ký. Người dùng nhập mã cùng mật khẩu mới; sau khi mã được xác nhận đúng, còn hạn và mật khẩu xác nhận khớp nhau, hệ thống cập nhật mật khẩu mới và cấp JWT, đưa người dùng vào thẳng ứng dụng mà không cần đăng nhập lại.\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/act_forgot_password.pdf}
+\par\vspace{4pt}
+\label{fig35}\textbf{Hình 2.28. Biểu đồ hoạt động quên mật khẩu}
+\end{figure}
+
+\section*{2.5. Biểu đồ lớp}
+\addcontentsline{toc}{section}{2.5. Biểu đồ lớp}
+
+Hệ thống được mô hình hóa thành hai nhóm lớp chính ở tầng thực thể/\allowbreak dịch vụ: phân hệ tài khoản và hồ sơ cá nhân, và phân hệ hoạt động - kết bạn - chia sẻ.\par
+
+\subsection*{2.5.1. Phân hệ tài khoản và hồ sơ cá nhân}
+\addcontentsline{toc}{subsection}{2.5.1. Phân hệ tài khoản và hồ sơ cá nhân}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/class_account.pdf}
+\par\vspace{4pt}
+\label{fig36}\textbf{Hình 2.29. Biểu đồ lớp phân hệ tài khoản và hồ sơ cá nhân}
+\end{figure}
+
+Lớp User lưu thông tin đăng nhập và trạng thái xác thực email; lớp UserProfile lưu thông tin cá nhân và mục tiêu vận động, có khóa chính trùng với khóa chính của User (quan hệ một - một), tách riêng để giữ bảng xác thực gọn nhẹ và tách bạch rõ trách nhiệm giữa thông tin đăng nhập và thông tin hồ sơ.\par
+
+\subsection*{2.5.2. Phân hệ hoạt động, kết bạn và chia sẻ}
+\addcontentsline{toc}{subsection}{2.5.2. Phân hệ hoạt động, kết bạn và chia sẻ}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/class_activity.pdf}
+\par\vspace{4pt}
+\label{fig37}\textbf{Hình 2.30. Biểu đồ lớp phân hệ hoạt động, kết bạn và chia sẻ}
+\end{figure}
+
+DailySteps lưu tổng hợp theo ngày, HourlySteps lưu chi tiết theo từng giờ trong ngày (chỉ giữ 7 ngày gần nhất); Friendship mô hình hóa quan hệ bạn bè theo một bảng duy nhất có cột trạng thái, tránh phải có hai bảng riêng cho lời mời và cho bạn bè đã xác nhận; Post và PostLike phục vụ tính năng chia sẻ tiến độ.\par
+
+\section*{2.6. Thiết kế kiến trúc hệ thống}
+\addcontentsline{toc}{section}{2.6. Thiết kế kiến trúc hệ thống}
+
+\subsection*{2.6.1. Lựa chọn kiến trúc}
+\addcontentsline{toc}{subsection}{2.6.1. Lựa chọn kiến trúc}
+
+Hệ thống được thiết kế theo kiến trúc ba lớp (Three-tier Architecture) kết hợp mô hình Monolithic ở phía máy chủ, gồm: ứng dụng di động Flutter là lớp giao diện, máy chủ ứng dụng Spring Boot là lớp xử lý nghiệp vụ, và PostgreSQL là lớp lưu trữ dữ liệu.\par
+
+So với kiến trúc Microservices, kiến trúc Monolithic đơn giản hơn đáng kể trong phát triển, kiểm thử và triển khai, phù hợp với quy mô một đồ án cá nhân với một máy chủ ứng dụng duy nhất. Việc chọn Flutter cho phép dùng chung một mã nguồn Dart cho cả Android và Web, tránh phải duy trì hai ứng dụng độc lập cho hai nền tảng - một cân nhắc quan trọng khi nguồn lực phát triển chỉ có một người.\par
+
+\subsection*{2.6.2. Sơ đồ kiến trúc tổng quan}
+\addcontentsline{toc}{subsection}{2.6.2. Sơ đồ kiến trúc tổng quan}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/arch_overview.pdf}
+\par\vspace{4pt}
+\label{fig38}\textbf{Hình 2.31. Sơ đồ kiến trúc tổng quan hệ thống}
+\end{figure}
+
+Ứng dụng Flutter (Android và Web) giao tiếp với máy chủ ứng dụng qua giao thức HTTPS theo chuẩn REST, dữ liệu trao đổi dạng JSON. Máy chủ ứng dụng Spring Boot chạy trên Amazon EC2, kết nối tới Amazon RDS PostgreSQL để lưu trữ dữ liệu, tới Amazon SES để gửi email xác thực/\allowbreak mã OTP, tới Google Identity Services để xác thực đăng nhập Google, và tới Gemini API của Google để sinh lời khuyên sức khỏe. Cảm biến bước chân được đọc trực tiếp bởi ứng dụng Android, không đi qua mạng.\par
+
+\subsection*{2.6.3. Kiến trúc phân lớp}
+\addcontentsline{toc}{subsection}{2.6.3. Kiến trúc phân lớp}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/arch_layers.pdf}
+\par\vspace{4pt}
+\label{fig39}\textbf{Hình 2.32. Kiến trúc phân lớp của máy chủ ứng dụng và ứng dụng di động}
+\end{figure}
+
+Phía máy chủ, mỗi yêu cầu đi qua bốn tầng: Controller tiếp nhận yêu cầu HTTP và kiểm tra xác thực; Service xử lý toàn bộ quy tắc nghiệp vụ; Repository (Spring Data JPA) thực hiện truy vấn cơ sở dữ liệu; Entity ánh xạ trực tiếp tới các bảng trong PostgreSQL. Phía ứng dụng di động, Presentation (màn hình và widget) sử dụng Provider để đọc trạng thái toàn cục (phiên đăng nhập, giao diện), gọi xuống tầng Service (bao gồm StepTracker quản lý cảm biến) để lấy hoặc đẩy dữ liệu, tầng Service gọi ApiClient (xây dựng trên thư viện Dio) để giao tiếp với máy chủ.\par
+
+\subsection*{2.6.4. Nguyên tắc thiết kế}
+\addcontentsline{toc}{subsection}{2.6.4. Nguyên tắc thiết kế}
+
+Tách biệt trách nhiệm: mỗi tầng chỉ đảm nhận đúng một trách nhiệm, Controller không chứa logic nghiệp vụ, Repository không quyết định luồng xử lý.\par
+
+Giao tiếp một chiều từ trên xuống: Controller gọi Service, Service gọi Repository; không có tầng nào gọi ngược lên tầng trên, tránh phụ thuộc vòng.\par
+
+Cấu hình qua biến môi trường: địa chỉ cơ sở dữ liệu, khóa ký JWT, khóa API của Gemini và thông tin gửi email đều đọc từ biến môi trường, không mã cứng trong mã nguồn - cho phép đổi môi trường triển khai (phát triển cục bộ, sản xuất trên AWS) mà không cần sửa mã.\par
+
+Khuôn phản hồi thống nhất: mọi phản hồi lỗi từ máy chủ đều theo cùng một cấu trúc, giúp ứng dụng di động xử lý lỗi bằng một cơ chế duy nhất thay vì xử lý riêng cho từng API.\par
+
+\subsection*{2.6.5. Sơ đồ triển khai hệ thống trên hạ tầng AWS}
+\addcontentsline{toc}{subsection}{2.6.5. Sơ đồ triển khai hệ thống trên hạ tầng AWS}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/arch_deploy.pdf}
+\par\vspace{4pt}
+\label{fig40}\textbf{Hình 2.33. Sơ đồ triển khai hệ thống trên hạ tầng AWS}
+\end{figure}
+
+Toàn bộ hệ thống chạy trên một thực thể Amazon EC2 duy nhất (Amazon Linux 2023). Máy chủ ứng dụng Spring Boot lắng nghe nội bộ ở cổng 8080 với tiền tố đường dẫn /\allowbreak api, được một tiến trình Nginx cài trên cùng máy đứng trước đóng vai trò reverse proxy: yêu cầu tới https:/\allowbreak /\allowbreak steptrack.one/\allowbreak api/\allowbreak * được chuyển tiếp nguyên trạng tới localhost:8080/\allowbreak api/\allowbreak *, còn các yêu cầu còn lại được Nginx phục vụ trực tiếp từ thư mục chứa bản dựng Flutter Web tĩnh, có cấu hình chuyển hướng mọi đường dẫn không khớp file tĩnh về index.html để phù hợp với cơ chế định tuyến phía client của go\_\allowbreak router.\par
+
+Vì ứng dụng Web và API được phục vụ trên cùng một gốc (origin) qua Nginx, trình duyệt không cần cơ chế CORS khi gọi API - một lựa chọn thiết kế giúp đơn giản hóa cấu hình máy chủ. Chứng chỉ TLS cho tên miền steptrack.one do Let's Encrypt cấp qua Certbot, có hẹn giờ gia hạn tự động hai lần mỗi ngày bằng systemd timer. Ứng dụng Android vẫn gọi trực tiếp tới cổng 8080 bằng HTTP như trước, không đi qua Nginx, nên không bị ảnh hưởng bởi việc bổ sung bản Web.\par
+
+Cơ sở dữ liệu PostgreSQL chạy trên dịch vụ được quản lý Amazon RDS, tách biệt khỏi thực thể EC2 chạy ứng dụng. Email xác thực và mã OTP được gửi qua Amazon SES. Nhóm bảo mật (security group) của EC2 chỉ mở các cổng cần thiết: 22 (quản trị SSH), 80 và 443 (Nginx/\allowbreak HTTPS cho bản Web), và 8080 (API cho ứng dụng Android gọi trực tiếp).\par
+
+\section*{2.7. Thiết kế cơ sở dữ liệu}
+\addcontentsline{toc}{section}{2.7. Thiết kế cơ sở dữ liệu}
+
+\subsection*{2.7.1. Tổng quan thiết kế}
+\addcontentsline{toc}{subsection}{2.7.1. Tổng quan thiết kế}
+
+Cơ sở dữ liệu được xây dựng trên PostgreSQL, gồm 7 bảng, mỗi bảng dùng khóa chính kiểu UUID để tránh lộ thứ tự tạo bản ghi và thuận tiện khi tham chiếu giữa các dịch vụ.\par
+
+\subsection*{2.7.2. Sơ đồ quan hệ thực thể}
+\addcontentsline{toc}{subsection}{2.7.2. Sơ đồ quan hệ thực thể}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/er_diagram.pdf}
+\par\vspace{4pt}
+\label{fig41}\textbf{Hình 2.34. Sơ đồ quan hệ thực thể (ER) toàn cơ sở dữ liệu}
+\end{figure}
+
+Bảng users là bảng trung tâm, lưu thông tin đăng nhập và trạng thái xác thực email/\allowbreak đổi email. Bảng user\_\allowbreak profiles có quan hệ một - một với users, lưu thông tin cá nhân và mục tiêu vận động. Bảng daily\_\allowbreak steps và hourly\_\allowbreak steps đều tham chiếu users theo quan hệ nhiều - một, với ràng buộc duy nhất lần lượt trên cặp (user\_\allowbreak id, step\_\allowbreak date) và bộ ba (user\_\allowbreak id, step\_\allowbreak date, hour\_\allowbreak of\_\allowbreak day) để một lần đồng bộ lặp lại không tạo dữ liệu trùng. Bảng friendships mô hình hóa quan hệ bạn bè hai chiều bằng một cặp requester\_\allowbreak id/\allowbreak addressee\_\allowbreak id kèm cột trạng thái. Bảng posts và post\_\allowbreak likes phục vụ tính năng chia sẻ tiến độ, với post\_\allowbreak likes có ràng buộc duy nhất trên cặp (post\_\allowbreak id, user\_\allowbreak id) để một người chỉ thích được một bài đăng đúng một lần. Chi tiết từng cột của cả 7 bảng được trình bày tại mục 2.7.3.\par
+
+\subsection*{2.7.3. Chi tiết các bảng dữ liệu}
+\addcontentsline{toc}{subsection}{2.7.3. Chi tiết các bảng dữ liệu}
+
+\label{tbl42}\noindent\textbf{Bảng 2.8. Bảng users}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.55cm}|p{3.55cm}|p{7.11cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Mô tả} \\
+\hline
+\endhead
+id & UUID (PK) & Mã người dùng \\
+\hline
+email & String (duy nhất) & Địa chỉ email đăng nhập \\
+\hline
+password\_\allowbreak hash & String & Mật khẩu đã băm bằng BCrypt \\
+\hline
+email\_\allowbreak verified & Boolean & Đã xác thực OTP hay chưa \\
+\hline
+verification\_\allowbreak code & String(6) & Mã OTP hiện hành \\
+\hline
+verification\_\allowbreak code\_\allowbreak expires\_\allowbreak at & DateTime & Thời điểm hết hạn mã OTP \\
+\hline
+pending\_\allowbreak email & String & Email mới đang chờ xác nhận khi đổi email \\
+\hline
+created\_\allowbreak at /\allowbreak  updated\_\allowbreak at & DateTime & Thời điểm tạo /\allowbreak  cập nhật \\
+\hline
+\end{longtable}}
+
+\label{tbl43}\noindent\textbf{Bảng 2.9. Bảng user\_\allowbreak profiles}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.55cm}|p{3.55cm}|p{7.11cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Mô tả} \\
+\hline
+\endhead
+id & UUID (PK, FK → users.id) & Trùng khóa chính với users (quan hệ một-một) \\
+\hline
+username & String (duy nhất) & Tên người dùng hiển thị, dùng để tìm kiếm kết bạn \\
+\hline
+full\_\allowbreak name & String & Họ và tên \\
+\hline
+description & String & Mô tả ngắn cá nhân \\
+\hline
+avatar\_\allowbreak id & String & Mã ảnh đại diện đã chọn \\
+\hline
+age, weight\_\allowbreak kg, height\_\allowbreak cm, gender & Integer /\allowbreak  Decimal /\allowbreak  String & Số đo cơ thể phục vụ tính BMR, MET, quãng đường \\
+\hline
+profile\_\allowbreak completed & Boolean & Đã hoàn tất thiết lập hồ sơ lần đầu hay chưa \\
+\hline
+step\_\allowbreak goal, active\_\allowbreak minutes\_\allowbreak goal, calorie\_\allowbreak goal & Integer & Ba mục tiêu vận động cá nhân \\
+\hline
+created\_\allowbreak at /\allowbreak  updated\_\allowbreak at & DateTime & Thời điểm tạo /\allowbreak  cập nhật \\
+\hline
+\end{longtable}}
+
+\label{tbl44}\noindent\textbf{Bảng 2.10. Bảng daily\_\allowbreak steps}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.55cm}|p{3.55cm}|p{7.11cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Mô tả} \\
+\hline
+\endhead
+id & UUID (PK) & Mã bản ghi \\
+\hline
+user\_\allowbreak id & UUID (FK → users.id) & Chủ sở hữu bản ghi \\
+\hline
+step\_\allowbreak date & Date & Ngày ghi nhận \\
+\hline
+step\_\allowbreak count & Integer & Tổng số bước trong ngày \\
+\hline
+active\_\allowbreak minutes & Integer & Tổng phút hoạt động trong ngày \\
+\hline
+Ràng buộc & UNIQUE (user\_\allowbreak id, step\_\allowbreak date) & Một bản ghi duy nhất cho mỗi người dùng - mỗi ngày \\
+\hline
+\end{longtable}}
+
+\label{tbl45}\noindent\textbf{Bảng 2.11. Bảng hourly\_\allowbreak steps (chỉ lưu 7 ngày gần nhất, tự động dọn định kỳ)}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.55cm}|p{3.55cm}|p{7.11cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Mô tả} \\
+\hline
+\endhead
+id & UUID (PK) & Mã bản ghi \\
+\hline
+user\_\allowbreak id & UUID (FK → users.id) & Chủ sở hữu bản ghi \\
+\hline
+step\_\allowbreak date, hour\_\allowbreak of\_\allowbreak day & Date, Integer (0-23) & Ngày và giờ trong ngày \\
+\hline
+step\_\allowbreak count, active\_\allowbreak minutes & Integer & Số bước và phút hoạt động trong đúng khung giờ đó \\
+\hline
+Ràng buộc & UNIQUE (user\_\allowbreak id, step\_\allowbreak date, hour\_\allowbreak of\_\allowbreak day) & Một bản ghi duy nhất cho mỗi người dùng - ngày - giờ \\
+\hline
+\end{longtable}}
+
+\label{tbl46}\noindent\textbf{Bảng 2.12. Bảng friendships}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.55cm}|p{3.55cm}|p{7.11cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Mô tả} \\
+\hline
+\endhead
+id & UUID (PK) & Mã bản ghi \\
+\hline
+requester\_\allowbreak id, addressee\_\allowbreak id & UUID (FK → users.id) & Người gửi và người nhận lời mời \\
+\hline
+status & Enum: PENDING/\allowbreak ACCEPTED/\allowbreak DECLINED & Trạng thái quan hệ \\
+\hline
+Ràng buộc & UNIQUE (requester\_\allowbreak id, addressee\_\allowbreak id) & Một cặp gửi - nhận chỉ có đúng một bản ghi theo chiều đó \\
+\hline
+\end{longtable}}
+
+\label{tbl47}\noindent\textbf{Bảng 2.13. Bảng posts}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.55cm}|p{3.55cm}|p{7.11cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Mô tả} \\
+\hline
+\endhead
+id & UUID (PK) & Mã bài đăng \\
+\hline
+user\_\allowbreak id & UUID (FK → users.id) & Tác giả bài đăng \\
+\hline
+post\_\allowbreak date & Date & Ngày chia sẻ \\
+\hline
+step\_\allowbreak count, step\_\allowbreak goal & Integer & Số bước và mục tiêu bước chân tại thời điểm đăng \\
+\hline
+active\_\allowbreak minutes, active\_\allowbreak minutes\_\allowbreak goal & Integer & Phút hoạt động và mục tiêu tương ứng \\
+\hline
+calorie\_\allowbreak count, calorie\_\allowbreak goal & Integer & Lượng calo và mục tiêu tương ứng \\
+\hline
+created\_\allowbreak at & DateTime & Thời điểm đăng \\
+\hline
+\end{longtable}}
+
+\label{tbl48}\noindent\textbf{Bảng 2.14. Bảng post\_\allowbreak likes}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.55cm}|p{3.55cm}|p{7.11cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Mô tả} \\
+\hline
+\endhead
+id & UUID (PK) & Mã bản ghi \\
+\hline
+post\_\allowbreak id & UUID (FK → posts.id) & Bài đăng được thích \\
+\hline
+user\_\allowbreak id & UUID (FK → users.id) & Người thích \\
+\hline
+Ràng buộc & UNIQUE (post\_\allowbreak id, user\_\allowbreak id) & Một người chỉ thích một bài đăng đúng một lần \\
+\hline
+\end{longtable}}
+
+\section*{2.8. Thiết kế bảo mật hệ thống}
+\addcontentsline{toc}{section}{2.8. Thiết kế bảo mật hệ thống}
+
+\subsection*{2.8.1. Xác thực người dùng}
+\addcontentsline{toc}{subsection}{2.8.1. Xác thực người dùng}
+
+Mật khẩu được băm bằng thuật toán BCrypt trước khi lưu xuống cơ sở dữ liệu - đây là hàm băm một chiều có độ trễ tính toán cấu hình được, giúp chống dò mật khẩu bằng phương pháp thử toàn bộ (brute-force) hiệu quả hơn các hàm băm nhanh như SHA-256 thông thường. Sau khi đăng nhập thành công, hệ thống cấp một JSON Web Token (JWT) có hạn sử dụng 24 giờ, ký bằng khóa bí mật đọc từ biến môi trường; token mang theo mã định danh người dùng và được kiểm tra chữ ký ở mỗi yêu cầu bảo vệ, không cần tra cứu phiên đăng nhập trong cơ sở dữ liệu (thiết kế không trạng thái).\par
+
+Tài khoản mới đăng ký ở trạng thái chưa xác thực và không đăng nhập được cho tới khi xác thực đúng mã OTP gồm sáu chữ số gửi qua email, có hiệu lực mười phút. Đăng nhập bằng Google xác thực token do Google cấp thông qua thư viện xác minh chính thức, kiểm tra đúng audience (mã định danh ứng dụng) trước khi tin cậy.\par
+
+\subsection*{2.8.2. Phân quyền truy cập dữ liệu}
+\addcontentsline{toc}{subsection}{2.8.2. Phân quyền truy cập dữ liệu}
+
+Vì đây là ứng dụng không phân vai trò quản trị, điểm mấu chốt về phân quyền nằm ở việc bảo đảm một người dùng chỉ truy cập được đúng dữ liệu của mình hoặc dữ liệu đã được chia sẻ hợp lệ (bạn bè). Mọi endpoint đọc hoặc ghi dữ liệu cá nhân (hồ sơ, bước chân, mục tiêu) đều lấy mã định danh người dùng trực tiếp từ JWT đã xác thực của yêu cầu, không nhận từ tham số do phía gọi cung cấp - loại bỏ khả năng một người dùng tự ý truyền mã định danh của người khác để đọc dữ liệu không thuộc về mình.\par
+
+Đối với tính năng kết bạn và bảng xếp hạng - nơi dữ liệu của người dùng khác lần đầu tiên được truy cập - phạm vi truy vấn được giới hạn ngay trong câu lệnh truy vấn cơ sở dữ liệu: ví dụ việc chấp nhận hay từ chối lời mời chỉ tác động tới bản ghi có đúng người nhận là chính người gọi, nên một lời mời thuộc về người khác không thể bị thao tác nhầm; danh sách bạn bè chỉ truy vấn những bản ghi đã ở trạng thái đã chấp nhận và có một trong hai vế là chính người gọi.\par
+
+Dữ liệu chia sẻ với bạn bè được giới hạn ở mức tối thiểu cần thiết: bạn bè chỉ thấy được số bước và phút hoạt động của ngày hôm nay, không thấy được các chỉ số nhạy cảm hơn như cân nặng, chiều cao hay tuổi, và không thấy được lượng calo/\allowbreak quãng đường của người khác (các chỉ số này được tính ở phía ứng dụng của chính người dùng đó từ số đo cơ thể riêng, không phù hợp để hiển thị chéo sang tài khoản khác).\par
+
+\subsection*{2.8.3. Bảo vệ dữ liệu đầu vào}
+\addcontentsline{toc}{subsection}{2.8.3. Bảo vệ dữ liệu đầu vào}
+
+Toàn bộ dữ liệu từ phía người dùng được kiểm tra ở tầng máy chủ bằng cơ chế kiểm tra ràng buộc dữ liệu của Spring (Bean Validation), không chỉ dựa vào kiểm tra phía ứng dụng di động. Toàn bộ thao tác cơ sở dữ liệu đi qua Spring Data JPA với tham số hóa câu lệnh, không có chỗ nào nối chuỗi trực tiếp để dựng câu truy vấn, nhờ đó loại bỏ khả năng chèn câu lệnh truy vấn (SQL Injection).\par
+
+\subsection*{2.8.4. Bảo mật đường truyền và quản lý khóa bí mật}
+\addcontentsline{toc}{subsection}{2.8.4. Bảo mật đường truyền và quản lý khóa bí mật}
+
+Toàn bộ lưu lượng giữa ứng dụng và máy chủ được truyền qua giao thức HTTPS. Các khóa bí mật - khóa ký JWT, khóa API của Gemini, thông tin xác thực gửi email qua Amazon SES - đều đọc từ biến môi trường trên máy chủ, không nằm trong mã nguồn và không được đưa lên kho lưu trữ mã nguồn công khai.\par
+
+\section*{2.9. Xây dựng công thức và thuật toán}
+\addcontentsline{toc}{section}{2.9. Xây dựng công thức và thuật toán}
+
+\subsection*{2.9.1. Đồng bộ số bước khi nhiều tài khoản dùng chung thiết bị}
+\addcontentsline{toc}{subsection}{2.9.1. Đồng bộ số bước khi nhiều tài khoản dùng chung thiết bị}
+
+Cảm biến đếm bước phần cứng phổ biến trên Android (TYPE\_\allowbreak STEP\_\allowbreak COUNTER [10]) trả về một giá trị cộng dồn duy nhất kể từ lần khởi động hệ điều hành gần nhất, không có khái niệm tài khoản - nếu chỉ đơn giản lấy giá trị cảm biến hiện tại trừ đi một mốc đã lưu riêng cho từng tài khoản, thì khi hai tài khoản luân phiên sử dụng cùng một thiết bị, tài khoản đăng nhập sau sẽ vô tình cộng luôn cả phần bước mà tài khoản trước đó đã đi, vì cảm biến vẫn tiếp tục tăng trong lúc tài khoản kia đang hoạt động. Hệ thống tách trạng thái theo dõi thành hai phần riêng biệt: một mốc tham chiếu (checkpoint) dùng chung cho toàn thiết bị, lưu giá trị cảm biến tại thời điểm gần nhất có bất kỳ tài khoản nào xử lý một sự kiện bước; và một tổng số bước riêng cho từng tài khoản, chỉ tăng thêm đúng phần chênh lệch phát sinh trong khoảng thời gian tài khoản đó đang là tài khoản đăng nhập.\par
+
+Mỗi khi xử lý một sự kiện bước, ứng dụng tính chênh lệch (delta) giữa giá trị cảm biến hiện tại và checkpoint, cộng delta vào tổng riêng của tài khoản đang đăng nhập, rồi cập nhật checkpoint bằng chính giá trị cảm biến vừa đọc - bất kể tài khoản nào đang hoạt động. Nhờ cách tách này, khi tài khoản B đăng nhập sau tài khoản A trên cùng thiết bị, checkpoint đã được A di chuyển tới đúng vị trí cảm biến tại thời điểm A dừng sử dụng; lần đọc đầu tiên của B sẽ cho ra delta bằng không (hoặc rất nhỏ nếu có độ trễ), không cộng nhầm phần A đã đi. Trường hợp thiết bị khởi động lại khiến cảm biến reset về 0 - lúc đó hiệu giữa cảm biến mới và checkpoint cũ sẽ ra một số âm - được phát hiện riêng và xử lý bằng cách coi giá trị cảm biến hiện tại là một mốc tham chiếu mới, thay vì trừ ra một delta âm vô nghĩa.\par
+
+\subsection*{2.9.2. Thuật toán tính phút hoạt động và phân bổ bước chân theo giờ}
+\addcontentsline{toc}{subsection}{2.9.2. Thuật toán tính phút hoạt động và phân bổ bước chân theo giờ}
+
+Phút hoạt động được tính bằng một cửa sổ trượt 30 giây thay vì gộp số bước theo từng phút lịch cố định (00-59 giây) - cách gộp theo phút lịch cố định có nhược điểm là một đợt đi bộ liên tục nhưng rơi đúng vào ranh giới giữa hai phút lịch sẽ bị tách thành hai phần, mỗi phần có thể không đạt ngưỡng dù gộp lại là một đợt vận động hoàn toàn liên tục. Mỗi sự kiện bước được chấp nhận được thêm vào một danh sách mẫu gần nhất (thời điểm, số bước), các mẫu cũ hơn 30 giây so với hiện tại bị loại khỏi danh sách; khi tổng số bước trong cửa sổ đạt ngưỡng tối thiểu, thời gian thực đã trôi qua kể từ mẫu liền trước được cộng vào một bộ đếm dồn, giới hạn không vượt quá độ rộng cửa sổ để một khoảng dừng dài không bị tính oan là đang hoạt động; mỗi khi bộ đếm dồn vượt mốc 60.000 mili-giây, một phút hoạt động được ghi nhận, phần dư được giữ lại cho vòng tính tiếp theo.\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/sliding_window_concept.pdf}
+\par\vspace{4pt}
+\label{fig49}\textbf{Hình 2.35. So sánh gộp theo phút lịch cố định và cửa sổ trượt 30 giây}
+\end{figure}
+
+Biểu đồ chi tiết theo giờ (mục 2.3, UC3.5) đòi hỏi biết chính xác bước chân phát sinh trong từng khung giờ; khi ứng dụng bị đóng hoặc chuyển xuống nền một khoảng thời gian, cảm biến vẫn tiếp tục đếm nhưng ứng dụng chỉ nhận lại được một giá trị chênh lệch (delta) gộp lớn tại thời điểm mở lại. Hệ thống lưu thêm thời điểm của lần ghi nhận checkpoint gần nhất bên cạnh bản thân giá trị checkpoint, rồi chia delta theo tỉ lệ thời gian giao nhau giữa khoảng [thời điểm checkpoint cũ, thời điểm hiện tại] với từng khung giờ mà khoảng đó đi qua, cộng phần tương ứng vào đúng giờ đó. Phép chia tỉ lệ chỉ áp dụng khi khoảng trống không vượt quá hai giờ, để tránh tạo ra một dải "hoạt động đều" giả tạo khi khoảng trống quá dài; vượt quá mức này, toàn bộ delta được ghi nhận vào giờ nhận được thay vì trải đều một cách thiếu căn cứ.\par
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{diagrams_tikz/seq_hourly_split.pdf}
+\par\vspace{4pt}
+\label{fig50}\textbf{Hình 2.36. Biểu đồ tuần tự phân bổ bước chân theo giờ khi có khoảng trống}
+\end{figure}
+
+\subsection*{2.9.3. Công thức ước tính lượng calo tiêu hao}
+\addcontentsline{toc}{subsection}{2.9.3. Công thức ước tính lượng calo tiêu hao}
+
+Lượng calo tiêu hao trong ngày được tính bằng tổng của hai phần. Năng lượng tiêu hao cơ bản (BMR - Basal Metabolic Rate) tính theo công thức Mifflin-St Jeor [5] dựa trên tuổi, cân nặng, chiều cao và giới tính của hồ sơ người dùng, nhân với tỉ lệ thời gian đã trôi qua trong ngày - một ngày đã qua tính đủ 24 giờ, ngày hôm nay chỉ tính tới thời điểm hiện tại. Năng lượng tiêu hao do vận động được suy ra từ tốc độ đi bộ gần đúng theo nhịp bước thực tế (số bước chia cho số phút hoạt động đã tính tại mục 2.9.2, không dùng định vị GPS vì lý do pin và quyền riêng tư), quy đổi sang chỉ số MET (Metabolic Equivalent of Task) theo một bảng tra tốc độ [6], rồi áp dụng công thức calo = MET × cân nặng × thời gian. Việc tính theo từng giờ rồi cộng lại, thay vì tính một lần trên tổng số bước và tổng phút hoạt động cả ngày, giúp tránh trường hợp một đợt đi bộ nhanh ngắn bị pha loãng bởi hàng nghìn bước rời rạc không liên quan trong ngày khi suy ra tốc độ.\par
+
+\chapter*{CHƯƠNG 3. CÀI ĐẶT VÀ TRIỂN KHAI HỆ THỐNG}
+\addcontentsline{toc}{chapter}{CHƯƠNG 3. CÀI ĐẶT VÀ TRIỂN KHAI HỆ THỐNG}
+
+\section*{3.1. Công nghệ sử dụng}
+\addcontentsline{toc}{section}{3.1. Công nghệ sử dụng}
+
+\subsection*{3.1.1. Flutter và Dart - ứng dụng di động đa nền tảng}
+\addcontentsline{toc}{subsection}{3.1.1. Flutter và Dart - ứng dụng di động đa nền tảng}
+
+Flutter là bộ công cụ phát triển giao diện mã nguồn mở của Google, cho phép biên dịch cùng một mã nguồn Dart sang nhiều nền tảng đích (Android, iOS, Web) [2]. Ứng dụng dùng go\_\allowbreak router để định tuyến theo dạng ngăn xếp có trạng thái (StatefulShellRoute), giữ nguyên trạng thái của từng tab khi chuyển qua lại giữa Hoạt động, Tư vấn, Bạn bè và Cài đặt; provider để quản lý trạng thái toàn cục (phiên đăng nhập, giao diện sáng/\allowbreak tối); dio làm HTTP client gọi REST API; pedometer để đọc cảm biến đếm bước phần cứng trên Android; flutter\_\allowbreak secure\_\allowbreak storage để lưu JWT an toàn trên thiết bị; fl\_\allowbreak chart để vẽ biểu đồ theo giờ; flutter\_\allowbreak local\_\allowbreak notifications để hiển thị thông báo đạt mục tiêu cục bộ; google\_\allowbreak sign\_\allowbreak in cho đăng nhập Google.\par
+
+Lý do chọn Flutter: cho phép một người phát triển duy trì một mã nguồn duy nhất cho cả bản Android và bản Web, thay vì phải xây dựng hai ứng dụng riêng biệt bằng hai công nghệ khác nhau - quan trọng khi nguồn lực phát triển chỉ có một người. Hệ sinh thái gói thư viện của Flutter cũng có sẵn gói pedometer hỗ trợ đọc cảm biến bước chân trên Android mà không cần viết mã gốc (native code) riêng.\par
+
+\subsection*{3.1.2. Spring Boot - máy chủ ứng dụng}
+\addcontentsline{toc}{subsection}{3.1.2. Spring Boot - máy chủ ứng dụng}
+
+Spring Boot là nền tảng phát triển ứng dụng Java phổ biến cho kiến trúc REST API [4], đi kèm Spring Security cho xác thực/\allowbreak phân quyền và Spring Data JPA cho truy cập dữ liệu. Hệ thống dùng Spring Security kết hợp thư viện JWT (jjwt) để xác thực không trạng thái; Spring Data JPA ánh xạ các entity (User, UserProfile, DailySteps, HourlySteps, Friendship, Post, PostLike) tới PostgreSQL; BCrypt (có sẵn trong Spring Security) để băm mật khẩu; thư viện Google API Client để xác minh token đăng nhập Google; Amazon SES Java SDK để gửi email xác thực/\allowbreak OTP; HTTP client (Spring RestClient) gọi Gemini API của Google để sinh lời khuyên sức khỏe.\par
+
+Lý do chọn Spring Boot: hệ sinh thái trưởng thành cho REST API kèm xác thực JWT, tài liệu phong phú, và có cơ chế tiêm phụ thuộc (dependency injection) giúp tách rời rõ ràng Controller - Service - Repository đúng theo kiến trúc phân tầng đã chọn tại mục 2.6.\par
+
+\subsection*{3.1.3. PostgreSQL - cơ sở dữ liệu}
+\addcontentsline{toc}{subsection}{3.1.3. PostgreSQL - cơ sở dữ liệu}
+
+PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ mã nguồn mở, hỗ trợ đầy đủ ràng buộc toàn vẹn (khóa ngoại, ràng buộc duy nhất) ngay ở tầng cơ sở dữ liệu [3]. Các ràng buộc duy nhất trên daily\_\allowbreak steps, hourly\_\allowbreak steps, friendships và post\_\allowbreak likes (mục 2.7) đều được PostgreSQL thực thi, bảo đảm tính đúng đắn dữ liệu không chỉ phụ thuộc vào logic ứng dụng.\par
+
+\subsection*{3.1.4. Gemini API - tư vấn sức khỏe bằng AI}
+\addcontentsline{toc}{subsection}{3.1.4. Gemini API - tư vấn sức khỏe bằng AI}
+
+Tính năng tư vấn sức khỏe gọi trực tiếp tới REST API công khai của mô hình Gemini (dòng Flash-Lite, bí danh phiên bản "gemini-flash-lite-latest") của Google [8], không qua SDK trung gian - chỉ một lệnh gọi HTTP POST JSON đơn giản bằng RestClient có sẵn của Spring. Dòng Flash-Lite có chi phí mỗi lượt gọi thấp hơn đáng kể so với các mô hình cỡ lớn hơn trong khi vẫn đủ khả năng tổng hợp một đoạn tư vấn ngắn từ dữ liệu có cấu trúc - phù hợp với một tác vụ sinh văn bản một lượt, không yêu cầu suy luận phức tạp nhiều bước. Dùng bí danh phiên bản thay vì tên mô hình gắn ngày cụ thể để tránh phải tự tay đổi tên mô hình mỗi khi Google ngừng hỗ trợ phiên bản cũ. Việc giới hạn mỗi lượt gọi cách nhau tối thiểu 30 giây (mục 2.3.3.4) giúp kiểm soát chi phí vận hành ở mức chấp nhận được cho một ứng dụng cá nhân.\par
+
+\subsection*{3.1.5. Amazon Web Services - hạ tầng triển khai}
+\addcontentsline{toc}{subsection}{3.1.5. Amazon Web Services - hạ tầng triển khai}
+
+Máy chủ ứng dụng chạy trên một máy ảo Amazon EC2; cơ sở dữ liệu PostgreSQL chạy trên Amazon RDS, tách biệt với máy chủ ứng dụng để có thể sao lưu và mở rộng độc lập; Amazon SES phụ trách gửi email xác thực và mã OTP [9]; nginx đóng vai trò reverse proxy phía trước máy chủ ứng dụng, đồng thời phục vụ tệp tĩnh của bản Web; chứng chỉ HTTPS được cấp bởi Let's Encrypt, gia hạn tự động qua một tác vụ định kỳ systemd [11].\par
+
+Lý do chọn AWS: EC2 và RDS đều có gói miễn phí trong 12 tháng đầu, phù hợp một đồ án cá nhân; tách máy chủ ứng dụng khỏi cơ sở dữ liệu giúp mô phỏng đúng mô hình triển khai thực tế mà không cần đầu tư hạ tầng phức tạp hơn mức cần thiết.\par
+
+\subsection*{3.1.6. Công cụ hỗ trợ khác}
+\addcontentsline{toc}{subsection}{3.1.6. Công cụ hỗ trợ khác}
+
+\begin{itemize}
+  \item Quản lý mã nguồn: Git, GitHub - toàn bộ lịch sử phát triển được lưu dưới dạng các commit theo từng tính năng, thuận tiện cho việc đối chiếu lại quá trình phát triển khi cần truy vết một hành vi hoặc một lỗi đã khắc phục.
+  \item Hệ điều hành máy chủ: Amazon Linux 2023 - bản phân phối Linux của Amazon tối ưu cho EC2, dùng trình quản lý gói dnf.
+  \item Giám sát tiến trình máy chủ: systemd (steptrack-api.service) chạy máy chủ ứng dụng dưới dạng một dịch vụ nền, tự khởi động lại khi tiến trình gặp lỗi hoặc khi máy chủ khởi động lại, không cần can thiệp thủ công.
+  \item Chứng chỉ bảo mật và reverse proxy: nginx đứng trước máy chủ ứng dụng, phục vụ đồng thời bản Web tĩnh và chuyển tiếp yêu cầu API; chứng chỉ HTTPS do Let's Encrypt cấp qua Certbot, gia hạn tự động bằng một tác vụ định kỳ systemd riêng, không phụ thuộc thao tác thủ công mỗi khi chứng chỉ sắp hết hạn.
+  \item Vẽ sơ đồ: toàn bộ sơ đồ trong báo cáo (biểu đồ use case, biểu đồ tuần tự, biểu đồ hoạt động, biểu đồ lớp, sơ đồ kiến trúc) được dựng bằng TikZ (gói vẽ hình vector của LaTeX) theo mã nguồn thay vì công cụ vẽ tay, nhằm bảo đảm hình vẽ sắc nét ở mọi độ phóng to, nhất quán về kiểu dáng xuyên suốt báo cáo, và khớp đúng với cấu trúc API, cơ sở dữ liệu thực tế của hệ thống thay vì minh họa mang tính ước lệ.
+  \item Soạn thảo báo cáo: toàn bộ báo cáo được biên dịch bằng XeLaTeX từ mã nguồn, cho phép tách nội dung văn bản khỏi định dạng trình bày, quản lý số thứ tự hình/\allowbreak bảng và mục lục tự động, giảm thiểu sai lệch định dạng khi chỉnh sửa nội dung ở giai đoạn sau của đồ án.
+\end{itemize}
+
+\section*{3.2. Môi trường cài đặt hệ thống}
+\addcontentsline{toc}{section}{3.2. Môi trường cài đặt hệ thống}
+
+\label{tbl51}\noindent\textbf{Bảng 3.1. Thành phần công nghệ của hệ thống}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.35cm}|p{5.02cm}|p{5.85cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Vai trò} \\
+\hline
+\endhead
+Ứng dụng di động & Flutter /\allowbreak  Dart & Giao diện người dùng, Android và Web \\
+\hline
+Máy chủ ứng dụng & Spring Boot (Java) & REST API, xác thực JWT, nghiệp vụ \\
+\hline
+Cơ sở dữ liệu & PostgreSQL (Amazon RDS) & Lưu trữ dữ liệu có cấu trúc \\
+\hline
+Mô hình AI & Google Gemini (Flash-Lite) & Sinh lời khuyên sức khỏe \\
+\hline
+Gửi email & Amazon SES & Gửi mã OTP, thông báo đổi email \\
+\hline
+Máy chủ triển khai & Amazon EC2 (Amazon Linux 2023) & Chạy máy chủ ứng dụng qua systemd \\
+\hline
+Reverse proxy /\allowbreak  HTTPS & nginx, Let's Encrypt & Phục vụ bản Web, chứng chỉ HTTPS \\
+\hline
+\end{longtable}}
+
+Hệ thống được triển khai trên môi trường thật, truy cập được qua Internet, không phụ thuộc máy cá nhân của người thực hiện. Ứng dụng di động được cài đặt trực tiếp lên thiết bị Android thật để kiểm thử cảm biến bước chân, một tính năng không thể kiểm thử đầy đủ chỉ bằng máy giả lập.\par
+
+\subsection*{3.2.1. Cài đặt và chạy trên máy cá nhân}
+\addcontentsline{toc}{subsection}{3.2.1. Cài đặt và chạy trên máy cá nhân}
+
+Chuẩn bị môi trường: JDK 21 trở lên, Maven, Flutter SDK, PostgreSQL 14 trở lên, Android Studio (để chạy trên thiết bị/\allowbreak máy giả lập Android).\par
+
+Máy chủ ứng dụng: tạo cơ sở dữ liệu PostgreSQL rỗng tên steptrack; khai báo các biến môi trường gồm chuỗi kết nối cơ sở dữ liệu, khóa ký JWT, thông tin xác thực Amazon SES và khóa API Gemini (GEMINI\_\allowbreak API\_\allowbreak KEY); chạy lệnh mvn spring-boot:run tại thư mục backend. Máy chủ mặc định lắng nghe tại cổng 8080, đường dẫn gốc /\allowbreak api.\par
+
+Ứng dụng di động: chạy flutter pub get để tải phụ thuộc; cấu hình địa chỉ máy chủ trong tệp cấu hình môi trường (env.json); chạy flutter run để cài đặt lên thiết bị hoặc máy giả lập đang kết nối.\par
+
+\subsection*{3.2.2. Triển khai lên môi trường thật}
+\addcontentsline{toc}{subsection}{3.2.2. Triển khai lên môi trường thật}
+
+Máy chủ ứng dụng được đóng gói thành một tệp jar bằng Maven, sao chép lên máy ảo Amazon EC2 (Amazon Linux 2023) và chạy dưới dạng dịch vụ systemd, tự khởi động lại khi gặp sự cố và khi máy chủ khởi động lại. Cơ sở dữ liệu PostgreSQL chạy trên Amazon RDS, không công khai ra Internet, chỉ cho phép kết nối từ máy chủ ứng dụng. nginx được cấu hình làm reverse proxy phía trước máy chủ ứng dụng và phục vụ tệp tĩnh của bản Web, kèm chứng chỉ HTTPS cấp bởi Let's Encrypt, gia hạn tự động qua một tác vụ định kỳ của hệ điều hành.\par
+
+Quy trình cập nhật phiên bản mới: đóng gói lại tệp jar, sao chép lên máy chủ, khởi động lại dịch vụ systemd; đối với bản Web, dựng lại gói tĩnh Flutter Web rồi sao chép vào thư mục nginx phục vụ.\par
+
+\section*{3.3. Giao diện hệ thống}
+\addcontentsline{toc}{section}{3.3. Giao diện hệ thống}
+
+Phần này trình bày mockup giao diện của các màn hình chính theo từng nhóm chức năng. Mockup được dựng dưới dạng khung dây (wireframe) mô tả đúng bố cục và thành phần của từng màn hình thực tế trong ứng dụng.\par
+
+\subsection*{3.3.1. Nhóm màn hình xác thực}
+\addcontentsline{toc}{subsection}{3.3.1. Nhóm màn hình xác thực}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.73\textwidth]{diagrams_tikz/mockup_auth.pdf}
+\par\vspace{4pt}
+\label{fig52}\textbf{Hình 3.1. Mockup màn hình đăng ký, xác thực OTP và đăng nhập}
+\end{figure}
+
+Màn hình đăng ký thu thập tên người dùng, email và mật khẩu, kiểm tra hợp lệ ngay trên từng trường khi người dùng rời khỏi ô nhập (ví dụ độ dài mật khẩu, định dạng email) thay vì chỉ báo lỗi sau khi nhấn nút gửi, giúp người dùng sửa ngay lỗi gần nhất thay vì phải quay lại từ đầu. Sau khi đăng ký, ứng dụng chuyển sang màn hình nhập mã OTP gồm sáu ô nhập tương ứng sáu chữ số, tự động chuyển tiêu điểm sang ô kế tiếp sau mỗi lần nhập, kèm đồng hồ đếm ngược 60 giây cho phép gửi lại mã sau khi hết hiệu lực; trong lúc đang gửi yêu cầu xác thực, nút xác nhận chuyển sang trạng thái đang xử lý (vòng xoay tải) để tránh người dùng nhấn lặp lại nhiều lần.\par
+
+Màn hình đăng nhập hỗ trợ cả email/\allowbreak mật khẩu lẫn đăng nhập nhanh bằng Google; khi sai thông tin đăng nhập, ứng dụng hiển thị một thông báo lỗi chung ngay dưới nút đăng nhập mà không làm mất dữ liệu đã nhập ở trường email, đúng theo nguyên tắc không phân biệt sai email hay sai mật khẩu đã trình bày tại mục 2.3.3 (UC1.3). Đường dẫn "Quên mật khẩu?" dẫn sang màn hình hai bước (nhập email, sau đó nhập mã và mật khẩu mới) cùng kiểu bố cục và cùng cơ chế đếm ngược gửi lại mã với màn hình xác thực OTP, để người dùng không phải học thêm một kiểu tương tác mới.\par
+
+\subsection*{3.3.2. Màn hình Hoạt động hôm nay}
+\addcontentsline{toc}{subsection}{3.3.2. Màn hình Hoạt động hôm nay}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.73\textwidth]{diagrams_tikz/mockup_dashboard.pdf}
+\par\vspace{4pt}
+\label{fig53}\textbf{Hình 3.2. Mockup màn hình Hoạt động hôm nay}
+\end{figure}
+
+Màn hình chính hiển thị vòng tròn tiến độ số bước chân hôm nay so với mục tiêu, bốn thẻ chỉ số phụ (phút hoạt động, calo, quãng đường, phần trăm mục tiêu), dải tóm tắt bảy ngày gần nhất cho phép chạm vào để xem lại một ngày cụ thể, và biểu đồ chi tiết theo từng giờ trong ngày. Khi ứng dụng vừa mở và chưa có phản hồi từ máy chủ, các thẻ chỉ số hiển thị khung chờ (skeleton placeholder) thay vì số 0, tránh gây hiểu nhầm rằng người dùng chưa vận động gì trong ngày.\par
+
+Nếu người dùng chưa cấp quyền truy cập cảm biến vận động, vòng tròn tiến độ được thay bằng một thẻ yêu cầu cấp quyền kèm nút mở thẳng tới màn hình cài đặt quyền của hệ điều hành; nếu mất kết nối mạng khi đang đồng bộ, ứng dụng vẫn hiển thị số liệu cục bộ đã lưu lần gần nhất kèm một biểu tượng nhỏ báo trạng thái ngoại tuyến, và tự làm mới khi có mạng trở lại mà không cần người dùng thao tác thủ công. Chọn một ngày hơn bảy ngày trước trong biểu đồ theo giờ hiển thị thông báo chỉ khả dụng cho 7 ngày gần nhất (mục 2.3.3, UC3.5) thay vì một biểu đồ trống gây hiểu nhầm là không có dữ liệu.\par
+
+\subsection*{3.3.3. Màn hình Tư vấn sức khỏe bằng AI}
+\addcontentsline{toc}{subsection}{3.3.3. Màn hình Tư vấn sức khỏe bằng AI}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.73\textwidth]{diagrams_tikz/mockup_consultant.pdf}
+\par\vspace{4pt}
+\label{fig54}\textbf{Hình 3.3. Mockup màn hình tư vấn sức khỏe bằng AI}
+\end{figure}
+
+Người dùng nhấn nút "Nhận tư vấn mới" để nhận một đoạn lời khuyên; trong lúc chờ phản hồi, nút chuyển sang trạng thái đang tải và nội dung lời khuyên trước đó (nếu có) vẫn được giữ nguyên trên màn hình, tránh cảm giác màn hình bị trống trong lúc chờ. Sau khi nhận được lời khuyên, nút bị vô hiệu hóa tạm thời trong 30 giây kèm số đếm ngược hiển thị ngay trên nút, để tuân thủ cơ chế giới hạn tần suất đã trình bày tại mục 2.3.3.4 mà không cần người dùng tự đoán khi nào được gọi lại.\par
+
+Khi mô hình trả về lỗi (ví dụ gián đoạn kết nối tới Gemini API), màn hình hiển thị một thẻ lỗi riêng biệt kèm nút "Thử lại" thay vì để trống hoặc hiển thị văn bản kỹ thuật khó hiểu, đúng theo luồng ngoại lệ đã đặc tả tại UC4.3.\par
+
+\subsection*{3.3.4. Màn hình Bạn bè và bảng xếp hạng}
+\addcontentsline{toc}{subsection}{3.3.4. Màn hình Bạn bè và bảng xếp hạng}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{diagrams_tikz/mockup_friends.pdf}
+\par\vspace{4pt}
+\label{fig55}\textbf{Hình 3.4. Mockup màn hình bạn bè và bảng xếp hạng}
+\end{figure}
+
+Màn hình bạn bè gồm ba thẻ chuyển đổi: danh sách bạn bè (kèm số bước hôm nay của từng người), lời mời đang chờ (tách riêng hai danh sách lời mời đã gửi và lời mời nhận được), và bảng xếp hạng bước chân theo tuần sắp xếp giảm dần, đánh dấu riêng vị trí của chính người dùng bằng màu nền khác khi cuộn qua một danh sách dài. Khi chưa có bạn bè nào, mỗi thẻ hiển thị một trạng thái rỗng kèm gợi ý hành động cụ thể (ví dụ "Tìm bạn bè ngay" dẫn sang tab Khám phá) thay vì chỉ để danh sách trống không rõ nguyên nhân.\par
+
+\subsection*{3.3.5. Màn hình Cài đặt}
+\addcontentsline{toc}{subsection}{3.3.5. Màn hình Cài đặt}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.73\textwidth]{diagrams_tikz/mockup_settings.pdf}
+\par\vspace{4pt}
+\label{fig56}\textbf{Hình 3.5. Mockup màn hình cài đặt}
+\end{figure}
+
+Màn hình cài đặt gồm thẻ hồ sơ cá nhân có thể mở rộng để chỉnh sửa, khối thiết lập ba mục tiêu vận động, bộ chọn giao diện sáng/\allowbreak tối/\allowbreak theo hệ thống, công tắc bật tắt thông báo đạt mục tiêu, và nút đăng xuất. Mỗi trường trong thẻ hồ sơ chỉ chuyển sang chế độ chỉnh sửa khi được chạm vào trực tiếp, và chỉ gửi đúng trường vừa sửa lên máy chủ khi lưu (mục 2.3, UC2.1), thay vì gửi lại toàn bộ hồ sơ mỗi lần lưu. Nếu người dùng rời màn hình trong khi còn thay đổi chưa lưu, một hộp thoại xác nhận "Hủy thay đổi?" xuất hiện trước khi điều hướng, tránh mất dữ liệu đã nhập ngoài ý muốn.\par
+
+\section*{3.4. Kết quả đạt được}
+\addcontentsline{toc}{section}{3.4. Kết quả đạt được}
+
+Sau quá trình nghiên cứu và phát triển, đề tài đã hoàn thiện một ứng dụng theo dõi vận động đa nền tảng đầy đủ, đáp ứng đúng mục tiêu đề ra tại mục 1.2, được tổng hợp theo từng nhóm kết quả dưới đây.\par
+
+\subsection*{3.4.1. Nền tảng ứng dụng và kiến trúc hệ thống}
+\addcontentsline{toc}{subsection}{3.4.1. Nền tảng ứng dụng và kiến trúc hệ thống}
+
+Ứng dụng di động Flutter chạy được trên cả Android và Web từ cùng một mã nguồn, theo kiến trúc Presentation - Provider - Service rõ ràng. Máy chủ ứng dụng Spring Boot theo kiến trúc phân tầng Controller - Service - Repository - Entity, xác thực bằng JWT, cơ sở dữ liệu PostgreSQL gồm 7 bảng với ràng buộc toàn vẹn ngay ở tầng cơ sở dữ liệu. Toàn bộ hệ thống đã được triển khai trên hạ tầng Amazon Web Services thực tế (EC2, RDS, SES), truy cập được qua Internet, không phụ thuộc máy cá nhân.\par
+
+\subsection*{3.4.2. Đo đạc và quy đổi chỉ số vận động}
+\addcontentsline{toc}{subsection}{3.4.2. Đo đạc và quy đổi chỉ số vận động}
+
+Số bước chân được đo thời gian thực từ cảm biến phần cứng, có cơ chế mốc tham chiếu dùng chung thiết bị bảo đảm tính đúng đắn khi nhiều tài khoản luân phiên sử dụng cùng một thiết bị. Số bước được quy đổi thành phút hoạt động (thuật toán cửa sổ trượt), lượng calo (kết hợp MET và BMR) và quãng đường ước tính, đều có cơ sở tính toán rõ ràng thay vì một hệ số cố định (mục 2.9).\par
+
+\subsection*{3.4.3. Tư vấn sức khỏe bằng AI}
+\addcontentsline{toc}{subsection}{3.4.3. Tư vấn sức khỏe bằng AI}
+
+Tính năng tư vấn sức khỏe một lượt bằng mô hình ngôn ngữ lớn Gemini, sinh lời khuyên dựa trên hồ sơ cá nhân và 14 ngày dữ liệu vận động thực tế gần nhất của người dùng.\par
+
+\subsection*{3.4.4. Tính năng xã hội}
+\addcontentsline{toc}{subsection}{3.4.4. Tính năng xã hội}
+
+Tính năng xã hội nhẹ gồm kết bạn, bảng xếp hạng và chia sẻ tiến độ, đi kèm mô hình bảo mật giới hạn phạm vi dữ liệu chia sẻ ở mức tối thiểu cần thiết - bạn bè chỉ thấy số bước và phút hoạt động trong ngày, không thấy số đo cơ thể hay các chỉ số suy ra từ số đo cơ thể của người khác.\par
+
+\subsection*{3.4.5. Kiểm thử và triển khai}
+\addcontentsline{toc}{subsection}{3.4.5. Kiểm thử và triển khai}
+
+Kết quả kiểm thử tại Chương 4 cho thấy toàn bộ 86 test case trên sáu nhóm chức năng đều đạt kết quả Pass đúng như thiết kế; đối chiếu bằng ma trận truy vết xác nhận toàn bộ 32 use case đã đặc tả tại mục 2.3 đều được hiện thực và kiểm chứng, không có use case nào ở mức Chưa đáp ứng.\par
+
+\subsection*{3.4.6. Minh họa qua giao diện thực tế}
+\addcontentsline{toc}{subsection}{3.4.6. Minh họa qua giao diện thực tế}
+
+Mục này trình bày ảnh chụp màn hình thực tế của hệ thống đang hoạt động, minh họa trực quan cho các kết quả đã tổng hợp ở trên.\par
+
+\chapter*{CHƯƠNG 4. KIỂM THỬ VÀ ĐÁNH GIÁ HỆ THỐNG}
+\addcontentsline{toc}{chapter}{CHƯƠNG 4. KIỂM THỬ VÀ ĐÁNH GIÁ HỆ THỐNG}
+
+\section*{4.1. Kiểm thử hệ thống}
+\addcontentsline{toc}{section}{4.1. Kiểm thử hệ thống}
+
+\subsection*{4.1.1. Mục đích và phạm vi kiểm thử}
+\addcontentsline{toc}{subsection}{4.1.1. Mục đích và phạm vi kiểm thử}
+
+Mục đích của kiểm thử là xác nhận từng chức năng đã cài đặt hoạt động đúng theo đặc tả use case tại mục 2.3, phát hiện sai lệch trước khi triển khai lên môi trường thật. Phạm vi kiểm thử bao phủ toàn bộ sáu nhóm chức năng, thực hiện trên ứng dụng di động cài trên thiết bị Android thật - bắt buộc đối với các kịch bản liên quan tới cảm biến bước chân, vì máy giả lập không phát sinh sự kiện cảm biến phần cứng thật - kèm một số kịch bản bổ sung trên trình duyệt với bản Web; tầng máy chủ và cơ sở dữ liệu chạy trên chính hạ tầng AWS đã triển khai tại mục 3.2, không dùng môi trường giả lập riêng cho kiểm thử.\par
+
+\subsection*{4.1.2. Chiến lược kiểm thử}
+\addcontentsline{toc}{subsection}{4.1.2. Chiến lược kiểm thử}
+
+Kiểm thử được tổ chức theo ba lớp bổ sung cho nhau, chạy ở tần suất khác nhau trong suốt quá trình phát triển thay vì dồn vào một đợt kiểm thử cuối cùng:\par
+
+\begin{itemize}
+  \item Phân tích tĩnh (flutter analyze) phía ứng dụng di động, chạy sau mỗi thay đổi đáng kể để phát hiện sớm lỗi kiểu dữ liệu và cảnh báo mã nguồn, chi phí gần như bằng không nên chạy liên tục.
+  \item Kiểm thử tích hợp tự động hóa (JUnit, chạy qua mvn test) phía máy chủ, gọi trực tiếp các endpoint xác thực qua một cơ sở dữ liệu thử nghiệm riêng và một dịch vụ gửi email giả lập (stub) ghi lại mã OTP thay vì gửi email thật, chạy lại toàn bộ luồng đăng ký - xác thực OTP - đổi email - đặt lại mật khẩu mỗi khi mã nguồn tầng xác thực thay đổi, phát hiện hồi quy (regression) nhanh mà không phụ thuộc hộp thư thật.
+  \item Kiểm thử hộp đen thủ công trên thiết bị thật, bao phủ toàn bộ 32 use case theo kịch bản nghiệp vụ - lớp quyết định vì hành vi cảm biến, vòng đời ứng dụng và hiển thị giao diện chỉ bộc lộ đúng khi chạy trên phần cứng thật; kết quả của lớp này được đối chiếu trực tiếp với ma trận truy vết tại mục 4.2.2 để kết luận mức độ đáp ứng từng use case.
+\end{itemize}
+
+Hai lớp đầu đóng vai trò lưới an toàn hồi quy, chạy thường xuyên trong lúc phát triển; lớp thứ ba là căn cứ chính thức, thực hiện trước mỗi mốc hoàn thành nhóm chức năng.\par
+
+\subsection*{4.1.3. Phương pháp kiểm thử}
+\addcontentsline{toc}{subsection}{4.1.3. Phương pháp kiểm thử}
+
+Lớp kiểm thử hộp đen (black-box testing) áp dụng các kỹ thuật thiết kế test case sau: phân vùng tương đương (ví dụ mật khẩu dưới/\allowbreak đạt độ dài tối thiểu 8 ký tự); phân tích giá trị biên (ví dụ mục tiêu bước chân bằng 0 hoặc âm, khoảng cách thời gian đóng ứng dụng đúng ngưỡng 2 giờ); và kiểm thử ràng buộc nghiệp vụ đặc thù của hệ thống (giới hạn tối thiểu 30 giây giữa hai lần gọi AI, hai lời mời kết bạn trái chiều tự động ghép thành bạn bè thay vì tạo hai bản ghi song song).\par
+
+\subsection*{4.1.4. Môi trường kiểm thử}
+\addcontentsline{toc}{subsection}{4.1.4. Môi trường kiểm thử}
+
+Vì nhiều kịch bản kiểm thử phụ thuộc trực tiếp vào cảm biến phần cứng và dịch vụ nền của hệ điều hành, môi trường kiểm thử phải đáp ứng một số yêu cầu phần cứng/\allowbreak phần mềm tối thiểu cụ thể dưới đây, không thể thay thế bằng cấu hình mặc định của máy giả lập.\par
+
+\label{tbl57}\noindent\textbf{Bảng 4.1. Yêu cầu phần cứng và môi trường kiểm thử}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Thành phần} & \textbf{Yêu cầu tối thiểu} \\
+\hline
+\endhead
+Thiết bị di động & Android thật (không dùng máy giả lập) có cảm biến phần cứng TYPE\_\allowbreak STEP\_\allowbreak COUNTER; máy giả lập không phát sinh sự kiện cảm biến bước chân nên không kiểm thử được các luồng liên quan \\
+\hline
+Hệ điều hành Android & Đủ mới để hỗ trợ đầy đủ các quyền runtime đã khai báo: ACTIVITY\_\allowbreak RECOGNITION (đọc cảm biến vận động), POST\_\allowbreak NOTIFICATIONS (thông báo đạt mục tiêu), FOREGROUND\_\allowbreak SERVICE\_\allowbreak HEALTH (loại dịch vụ nền bắt buộc khai báo từ Android 14) \\
+\hline
+Kết nối mạng & Có kết nối Internet để đồng bộ dữ liệu lên máy chủ và gọi API tư vấn AI; một số kịch bản kiểm thử chủ đích tắt mạng để xác nhận hành vi chỉ xem cục bộ (mục 2.2.3) \\
+\hline
+Trình duyệt (bản Web) & Trình duyệt hiện đại hỗ trợ WebAssembly/\allowbreak CanvasKit (Chrome, Edge, Firefox bản gần đây) - Flutter Web vẽ giao diện qua canvas thay vì DOM thuần \\
+\hline
+Máy chủ ứng dụng & Amazon EC2 loại t3.micro (2 vCPU, 1 GiB RAM) - đủ cho quy mô kiểm thử một đồ án cá nhân, không đại diện cho tải một hệ thống sản xuất thực tế (hạn chế đã nêu tại mục 5.3) \\
+\hline
+Cơ sở dữ liệu & Amazon RDS loại db.t4g.micro (2 vCPU, 1 GiB RAM, kiến trúc ARM Graviton2) \\
+\hline
+\end{longtable}}
+
+\subsection*{4.1.5. Kết quả kiểm thử}
+\addcontentsline{toc}{subsection}{4.1.5. Kết quả kiểm thử}
+
+Tổng cộng 86 test case đã được thiết kế và thực thi trên sáu nhóm chức năng. Toàn bộ test case đạt kết quả Pass; không phát hiện lỗi mức nghiêm trọng làm gián đoạn luồng nghiệp vụ chính. Danh sách đầy đủ test case được trình bày trong bảng dưới đây.\par
+
+Nhận xét: các luồng nghiệp vụ cốt lõi - quy đổi số bước đúng tài khoản khi dùng chung thiết bị, tính phút hoạt động theo cửa sổ trượt, phân bổ bước theo giờ khi có khoảng trống, giới hạn tần suất gọi AI, và cơ chế tự động ghép bạn bè khi lời mời trái chiều - đều được kiểm thử trực tiếp trên thiết bị thật và cho kết quả đúng như thiết kế.\par
+
+\label{tbl58}\noindent\textbf{Bảng 4.2. Tỉ lệ đạt theo từng nhóm chức năng}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{1.75cm}|p{7.00cm}|p{2.63cm}|p{2.63cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Nhóm} & \textbf{Tên nhóm chức năng} & \textbf{Số test case} & \textbf{Kết quả} \\
+\hline
+\endhead
+N1 & Xác thực và quản lý tài khoản & 26 & 26 Pass \\
+\hline
+N2 & Hồ sơ cá nhân và cài đặt & 12 & 12 Pass \\
+\hline
+N3 & Theo dõi và phân tích hoạt động & 18 & 18 Pass \\
+\hline
+N4 & Tư vấn sức khỏe bằng AI & 7 & 7 Pass \\
+\hline
+N5 & Kết bạn và bảng xếp hạng & 15 & 15 Pass \\
+\hline
+N6 & Chia sẻ tiến độ & 8 & 8 Pass \\
+\hline
+Tổng &  & 86 & 86 Pass \\
+\hline
+\end{longtable}}
+
+\label{tbl59}\noindent\textbf{Bảng 4.3. Danh sách đầy đủ test case (tất cả đều đạt - Pass)}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{2.05cm}|p{4.02cm}|p{3.74cm}|p{4.20cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Mã TC} & \textbf{Mô tả kịch bản} & \textbf{Dữ liệu đầu vào} & \textbf{Kết quả mong đợi} \\
+\hline
+\endhead
+TC-N1-01 & Đăng ký với dữ liệu hợp lệ & Email chưa tồn tại, mật khẩu 8 ký tự, tên người dùng hợp lệ & Tạo tài khoản ở trạng thái chưa xác thực, gửi mã OTP, chuyển màn hình nhập OTP \\
+\hline
+TC-N1-02 & Đăng ký với email đã tồn tại & Email đã đăng ký trước đó & Báo lỗi "Email đã được sử dụng", không tạo tài khoản mới \\
+\hline
+TC-N1-03 & Đăng ký với mật khẩu dưới 8 ký tự & Mật khẩu: "abc12" & Báo lỗi "Mật khẩu tối thiểu 8 ký tự" \\
+\hline
+TC-N1-04 & Đăng ký bỏ trống tên người dùng & Tên người dùng: (để trống) & Báo lỗi bắt buộc nhập tên người dùng \\
+\hline
+TC-N1-05 & Đăng ký với email sai định dạng & Email: "abc@" & Báo lỗi "Email không hợp lệ" \\
+\hline
+TC-N1-06 & Xác thực OTP đúng mã, còn hạn & Mã 6 chữ số vừa nhận qua email & Kích hoạt tài khoản, cấp JWT, chuyển vào thiết lập hồ sơ \\
+\hline
+TC-N1-07 & Xác thực OTP sai mã & Mã: "000000" & Báo lỗi "Mã OTP không đúng hoặc đã hết hạn", tài khoản chưa được kích hoạt \\
+\hline
+TC-N1-08 & Xác thực OTP hết hạn (quá 10 phút) & Mã đúng nhưng đã quá 10 phút & Báo lỗi hết hạn, cho phép gửi lại mã mới \\
+\hline
+TC-N1-09 & Gửi lại mã OTP & Nhấn "Gửi lại mã" sau khi hết hạn & Mã mới được sinh và gửi qua email, mã cũ bị vô hiệu \\
+\hline
+TC-N1-10 & Đăng nhập đúng email và mật khẩu & Email và mật khẩu hợp lệ, tài khoản đã xác thực & Cấp JWT, điều hướng vào màn hình Hoạt động hôm nay \\
+\hline
+TC-N1-11 & Đăng nhập sai mật khẩu & Mật khẩu không khớp & Báo lỗi "Email hoặc mật khẩu không đúng", không cấp token \\
+\hline
+TC-N1-12 & Đăng nhập khi tài khoản chưa xác thực OTP & Tài khoản vừa đăng ký, chưa nhập OTP & Chuyển sang màn hình nhập OTP thay vì vào thẳng ứng dụng \\
+\hline
+TC-N1-13 & Đăng nhập bằng Google thành công & Token Google hợp lệ, đúng audience & Xác minh token thành công, cấp JWT; nếu là tài khoản mới thì chuyển sang thiết lập hồ sơ \\
+\hline
+TC-N1-14 & Đăng nhập bằng Google với token giả mạo & Token không đúng audience của ứng dụng & Từ chối xác thực, báo lỗi \\
+\hline
+TC-N1-15 & Yêu cầu đổi email với email mới hợp lệ & Email mới chưa được ai sử dụng & Lưu pending\_\allowbreak email, gửi mã OTP đến email mới \\
+\hline
+TC-N1-16 & Yêu cầu đổi email với email đã tồn tại & Email mới trùng một tài khoản khác & Báo lỗi, không lưu pending\_\allowbreak email \\
+\hline
+TC-N1-17 & Xác nhận đổi email với mã đúng & Mã OTP gửi tới email mới, còn hạn & Cập nhật email chính thức trong một giao dịch duy nhất \\
+\hline
+TC-N1-18 & Xác nhận đổi email với mã sai & Mã không khớp & Báo lỗi, email chưa bị thay đổi \\
+\hline
+TC-N1-19 & Đăng xuất & Nhấn "Đăng xuất" trong Cài đặt & Xóa JWT khỏi bộ nhớ an toàn của thiết bị, quay về màn hình đăng nhập \\
+\hline
+TC-N1-20 & Xóa tài khoản & Xác nhận xóa tài khoản trong Cài đặt & Xóa toàn bộ dữ liệu liên quan (hồ sơ, bước chân, kết bạn, bài đăng), token cũ bị vô hiệu ngay \\
+\hline
+TC-N1-21 & Yêu cầu đặt lại mật khẩu với email đã đăng ký & Email tồn tại trong hệ thống & Gửi mã đặt lại mật khẩu qua email, hiển thị thông báo chung "Đã gửi mã nếu tài khoản tồn tại" \\
+\hline
+TC-N1-22 & Yêu cầu đặt lại mật khẩu với email chưa đăng ký & Email không tồn tại trong hệ thống & Vẫn hiển thị cùng thông báo chung như trên, không gửi email, không báo lỗi "không tìm thấy tài khoản" \\
+\hline
+TC-N1-23 & Đặt lại mật khẩu với mã đúng, còn hạn & Mã 6 chữ số vừa nhận qua email, mật khẩu mới và xác nhận khớp nhau & Cập nhật mật khẩu mới, cấp JWT, vào thẳng màn hình Hoạt động hôm nay \\
+\hline
+TC-N1-24 & Đặt lại mật khẩu với mã sai hoặc hết hạn & Mã: "000000" hoặc mã đã quá 15 phút & Báo lỗi "Mã không đúng hoặc đã hết hạn", mật khẩu chưa bị thay đổi \\
+\hline
+TC-N1-25 & Đặt lại mật khẩu với xác nhận mật khẩu không khớp & Mật khẩu mới và xác nhận khác nhau & Báo lỗi "Mật khẩu xác nhận không khớp", mật khẩu chưa bị thay đổi \\
+\hline
+TC-N1-26 & Đăng nhập lại sau khi đặt lại mật khẩu & Dùng mật khẩu cũ và mật khẩu mới để đăng nhập & Mật khẩu cũ không còn đăng nhập được, chỉ mật khẩu mới cấp JWT thành công \\
+\hline
+TC-N2-01 & Xem hồ sơ cá nhân & Đã đăng nhập & Hiển thị đúng tên, email, ảnh đại diện, mục tiêu đã lưu \\
+\hline
+TC-N2-02 & Cập nhật họ tên hợp lệ & Tên mới hợp lệ, tối thiểu 2 ký tự & Lưu thành công, hiển thị tên mới trên toàn ứng dụng \\
+\hline
+TC-N2-03 & Cập nhật họ tên còn 1 ký tự & Tên: "A" & Báo lỗi độ dài tối thiểu \\
+\hline
+TC-N2-04 & Chọn ảnh đại diện có sẵn & Chọn một ảnh trong danh sách avatar & Cập nhật avatarId, hiển thị ảnh mới ngay trên thẻ hồ sơ \\
+\hline
+TC-N2-05 & Thiết lập mục tiêu bước chân hợp lệ & Mục tiêu: 9000 bước & Lưu mục tiêu, vòng tiến độ ở Dashboard cập nhật theo mục tiêu mới \\
+\hline
+TC-N2-06 & Thiết lập mục tiêu bước chân bằng 0 hoặc âm & Mục tiêu: -100 & Báo lỗi, giá trị phải lớn hơn 0 \\
+\hline
+TC-N2-07 & Đổi giao diện sang chế độ Tối & Chọn "Tối" trong Cài đặt & Toàn bộ màn hình chuyển sang bảng màu tối ngay lập tức \\
+\hline
+TC-N2-08 & Đổi giao diện theo hệ thống & Chọn "Theo hệ thống" & Giao diện ứng dụng bám theo chế độ sáng/\allowbreak tối của hệ điều hành \\
+\hline
+TC-N2-09 & Bật thông báo đạt mục tiêu & Bật công tắc thông báo & Nhận thông báo cục bộ khi vượt mục tiêu trong ngày \\
+\hline
+TC-N2-10 & Tắt thông báo đạt mục tiêu & Tắt công tắc thông báo & Không còn nhận thông báo khi đạt mục tiêu \\
+\hline
+TC-N2-11 & Rời màn hình Cài đặt khi đang có thay đổi chưa lưu & Sửa một trường rồi chuyển tab khác & Hiển thị hộp thoại xác nhận "Huỷ thay đổi?" trước khi điều hướng \\
+\hline
+TC-N2-12 & Hủy thay đổi chưa lưu & Chọn "Huỷ" trong hộp thoại xác nhận & Trường vừa sửa trở lại giá trị đã lưu trước đó, điều hướng tiếp tục \\
+\hline
+TC-N3-01 & Xem số bước hôm nay khi mới mở ứng dụng & Đã cấp quyền cảm biến vận động & Hiển thị đúng số bước đã đồng bộ gần nhất từ máy chủ \\
+\hline
+TC-N3-02 & Từ chối quyền truy cập cảm biến & Từ chối hộp thoại xin quyền & Hiển thị trạng thái yêu cầu cấp quyền, không đếm bước \\
+\hline
+TC-N3-03 & Đi bộ thực tế và quan sát số bước tăng & Đi liên tục trên thiết bị thật & Số bước trên màn hình tăng theo thời gian gần thực \\
+\hline
+TC-N3-04 & Đồng bộ hai tài khoản luân phiên trên cùng thiết bị & Tài khoản A dùng trước, đăng xuất, tài khoản B đăng nhập và đi bộ tiếp & Số bước của B chỉ tăng đúng phần B tự đi, không cộng dồn phần của A \\
+\hline
+TC-N3-05 & Khởi động lại thiết bị giữa lúc đang đi bộ & Khởi động lại điện thoại rồi tiếp tục đi & Không phát sinh số bước âm hoặc nhảy vọt bất thường sau khi khởi động lại \\
+\hline
+TC-N3-06 & Xem phút hoạt động sau một đợt đi bộ liên tục & Đi bộ liên tục trên 30 giây với nhịp bước đủ nhanh & Phút hoạt động tăng tương ứng theo cửa sổ trượt \\
+\hline
+TC-N3-07 & Đi bộ ngắt quãng (vài bước rồi dừng) & Đi 3-4 bước rồi dừng, lặp lại nhiều lần & Không được cộng dồn thành phút hoạt động nếu tổng bước trong cửa sổ dưới ngưỡng \\
+\hline
+TC-N3-08 & Xem lượng calo tiêu hao & Hồ sơ có cân nặng, chiều cao, đã có phút hoạt động trong ngày & Lượng calo hiển thị tăng theo tốc độ đi bộ ước tính (MET), không phải hệ số cố định \\
+\hline
+TC-N3-09 & Xem quãng đường ước tính & Hồ sơ có chiều cao hợp lệ & Quãng đường tính từ số bước nhân độ dài sải chân suy ra từ chiều cao \\
+\hline
+TC-N3-10 & Xem dải tóm tắt 7 ngày & Có dữ liệu ít nhất một vài ngày trước đó & Hiển thị đúng 7 cột tương ứng 7 ngày gần nhất, đúng ngày hôm nay \\
+\hline
+TC-N3-11 & Chọn một ngày trong quá khứ để xem lại & Chạm vào một cột trong dải 7 ngày & Hiển thị đúng số liệu tổng hợp của ngày đã chọn \\
+\hline
+TC-N3-12 & Chọn ngày trong tương lai & Chọn ngày sau ngày hôm nay trong lịch & Không cho chọn hoặc không có dữ liệu để hiển thị \\
+\hline
+TC-N3-13 & Xem biểu đồ theo giờ của hôm nay & Đang xem ngày hôm nay & Hiển thị 24 cột giờ, cập nhật dần trong ngày \\
+\hline
+TC-N3-14 & Xem biểu đồ theo giờ của ngày quá 7 ngày trước & Chọn một ngày hơn 7 ngày trước & Hiển thị thông báo "Chỉ khả dụng cho 7 ngày gần nhất" thay vì biểu đồ rỗng gây hiểu nhầm \\
+\hline
+TC-N3-15 & Đóng ứng dụng một khoảng ngắn rồi mở lại (dưới 2 giờ) & Đóng ứng dụng 20 phút, đi bộ, mở lại & Số bước phát sinh trong lúc đóng được phân bổ theo tỉ lệ thời gian vào đúng các giờ đã trôi qua \\
+\hline
+TC-N3-16 & Đóng ứng dụng một khoảng dài rồi mở lại (trên 2 giờ) & Đóng ứng dụng hơn 2 giờ rồi mở lại & Toàn bộ số bước phát sinh được cộng vào giờ mở lại, không trải thành một dải hoạt động giả trên nhiều giờ \\
+\hline
+TC-N3-17 & Kéo để làm mới (pull to refresh) màn hình chính & Kéo xuống ở đầu danh sách & Gọi lại đồng bộ, số liệu mới nhất được hiển thị \\
+\hline
+TC-N3-18 & Mất kết nối mạng khi đang đồng bộ & Tắt kết nối mạng trên thiết bị & Ứng dụng vẫn hiển thị số liệu cục bộ, tự đồng bộ lại khi có mạng trở lại \\
+\hline
+TC-N4-01 & Nhận tư vấn lần đầu trong ngày & Chưa gọi tính năng này trước đó & Hiển thị một đoạn lời khuyên liên quan tới hồ sơ và hoạt động gần đây \\
+\hline
+TC-N4-02 & Nhận tư vấn với tài khoản chưa có dữ liệu bước chân & Tài khoản mới tạo, chưa có lịch sử vận động & Vẫn trả về lời khuyên chung dựa trên hồ sơ, không báo lỗi \\
+\hline
+TC-N4-03 & Gọi lại trong vòng 30 giây & Nhấn nút tư vấn hai lần liên tiếp & Lần gọi thứ hai bị từ chối, hiển thị thời gian còn lại phải chờ \\
+\hline
+TC-N4-04 & Gọi lại sau khi hết 30 giây & Chờ đủ 30 giây rồi nhấn lại & Cho phép gọi và nhận lời khuyên mới \\
+\hline
+TC-N4-05 & Mô hình trả về lỗi (giả lập mất kết nối tới Gemini API) & Ngắt kết nối tới dịch vụ bên ngoài & Hiển thị thẻ lỗi kèm nút thử lại, không làm treo ứng dụng \\
+\hline
+TC-N4-06 & Thử lại sau khi lỗi & Nhấn nút thử lại trên thẻ lỗi & Gửi lại yêu cầu tư vấn, hiển thị kết quả nếu thành công \\
+\hline
+TC-N4-07 & Hồ sơ thiếu một số trường (ví dụ chưa nhập cân nặng) & Hồ sơ còn thiếu cân nặng & Lời khuyên vẫn được sinh ra, trường còn thiếu được xử lý là "chưa cung cấp" thay vì gây lỗi \\
+\hline
+TC-N5-01 & Tìm kiếm người dùng theo tên đúng & Từ khóa khớp tên người dùng đang tồn tại & Hiển thị đúng người dùng khớp từ khóa \\
+\hline
+TC-N5-02 & Tìm kiếm không có kết quả & Từ khóa không khớp ai & Hiển thị thông báo không tìm thấy người dùng phù hợp \\
+\hline
+TC-N5-03 & Xem danh sách gợi ý kết bạn & Mở tab Khám phá & Hiển thị gợi ý người dùng chưa là bạn bè \\
+\hline
+TC-N5-04 & Gửi lời mời kết bạn hợp lệ & Chọn một người dùng chưa là bạn bè, chưa có lời mời & Tạo lời mời PENDING, người nhận thấy lời mời ở mục Lời mời đến \\
+\hline
+TC-N5-05 & Gửi lời mời khi đối phương đã gửi trước (hai chiều) & B đã gửi lời mời cho A, A gửi lại cho B & Hệ thống tự động ghép thành bạn bè (ACCEPTED), không tạo hai lời mời song song \\
+\hline
+TC-N5-06 & Gửi lời mời trùng lặp cùng chiều & Đã có lời mời PENDING từ A đến B, A gửi lại & Báo lỗi, không tạo bản ghi lời mời thứ hai \\
+\hline
+TC-N5-07 & Chấp nhận lời mời kết bạn & Có lời mời đang chờ gửi đến mình & Chuyển trạng thái ACCEPTED, hai bên xuất hiện trong danh sách bạn bè của nhau \\
+\hline
+TC-N5-08 & Từ chối lời mời kết bạn & Có lời mời đang chờ & Chuyển trạng thái DECLINED, không xuất hiện trong danh sách bạn bè \\
+\hline
+TC-N5-09 & Thu hồi lời mời đã gửi & Lời mời đang ở trạng thái PENDING do chính mình gửi & Xóa lời mời, người nhận không còn thấy lời mời đó nữa \\
+\hline
+TC-N5-10 & Chấp nhận lời mời không thuộc về mình (giả lập can thiệp) & Gửi yêu cầu chấp nhận một lời mời có người nhận là tài khoản khác & Bị từ chối ở tầng truy vấn, không chấp nhận được lời mời của người khác \\
+\hline
+TC-N5-11 & Hủy kết bạn & Đang là bạn bè với một người dùng & Xóa quan hệ bạn bè, không còn thấy nhau trong danh sách bạn bè lẫn bảng xếp hạng riêng \\
+\hline
+TC-N5-12 & Xem danh sách bạn bè & Đã có ít nhất một người bạn & Hiển thị đúng danh sách kèm số bước hôm nay của từng người \\
+\hline
+TC-N5-13 & Người lạ xem được số đo cơ thể của bạn bè (kiểm tra không rò rỉ) & Xem thông tin một người bạn trong danh sách & Chỉ hiển thị số bước và phút hoạt động hôm nay, không hiển thị cân nặng/\allowbreak chiều cao/\allowbreak tuổi \\
+\hline
+TC-N5-14 & Xem bảng xếp hạng tuần & Có ít nhất hai người bạn có dữ liệu bước chân trong tuần & Danh sách sắp xếp giảm dần theo tổng số bước trong tuần \\
+\hline
+TC-N5-15 & Bảng xếp hạng khi chưa có bạn bè nào & Chưa kết bạn với ai & Hiển thị trạng thái trống thay vì lỗi \\
+\hline
+TC-N6-01 & Đăng bài chia sẻ tiến độ hôm nay & Có số liệu bước chân/\allowbreak phút hoạt động/\allowbreak calo trong ngày & Tạo bài đăng mới, xuất hiện trên bảng tin của bạn bè \\
+\hline
+TC-N6-02 & Xem bảng tin & Đã có ít nhất một người bạn đăng bài & Hiển thị bài đăng của bạn bè, sắp xếp mới nhất lên đầu \\
+\hline
+TC-N6-03 & Bảng tin không hiển thị bài của người lạ & Có một bài đăng từ người dùng chưa kết bạn & Bài đăng đó không xuất hiện trong bảng tin của mình \\
+\hline
+TC-N6-04 & Thích một bài đăng & Bài đăng chưa được mình thích trước đó & Số lượt thích tăng thêm một, biểu tượng chuyển sang trạng thái đã thích \\
+\hline
+TC-N6-05 & Thích một bài đăng đã thích trước đó (tránh thích trùng) & Bài đăng mình đã thích rồi & Không tạo thêm lượt thích trùng (ràng buộc duy nhất ở tầng cơ sở dữ liệu) \\
+\hline
+TC-N6-06 & Bỏ thích một bài đăng & Bài đăng mình đang thích & Xóa lượt thích, số lượt thích giảm một \\
+\hline
+TC-N6-07 & Cuộn xem thêm bài đăng cũ hơn (phân trang) & Cuộn tới cuối danh sách hiện có & Tải thêm trang tiếp theo của bảng tin \\
+\hline
+TC-N6-08 & Đăng bài khi chưa có số liệu nào trong ngày & Tài khoản mới, chưa đồng bộ bước chân & Cho phép đăng bài với các chỉ số bằng không, không báo lỗi \\
+\hline
+\end{longtable}}
+
+\section*{4.2. Đánh giá hệ thống}
+\addcontentsline{toc}{section}{4.2. Đánh giá hệ thống}
+
+\subsection*{4.2.1. Mục đích và tiêu chí đánh giá}
+\addcontentsline{toc}{subsection}{4.2.1. Mục đích và tiêu chí đánh giá}
+
+Mục đích của việc đánh giá là xác nhận mỗi yêu cầu chức năng đã nêu tại mục 2.2.2 và mỗi use case đã đặc tả tại mục 2.3 đều được hiện thực bằng một chức năng cụ thể trong sản phẩm, được kiểm chứng bằng kết quả kiểm thử tương ứng tại mục 4.1.5. Mức độ đáp ứng của mỗi nhóm chức năng được đánh giá theo ba mức: Đáp ứng (hoạt động đúng, lỗi còn lại nếu có chỉ ở mức thấp, không ảnh hưởng nghiệp vụ); Đáp ứng một phần (hoạt động được nhưng còn lỗi mức trung bình cần khắc phục); Chưa đáp ứng (chưa cài đặt hoặc không sử dụng được).\par
+
+\subsection*{4.2.2. Ma trận truy vết yêu cầu - use case - test case}
+\addcontentsline{toc}{subsection}{4.2.2. Ma trận truy vết yêu cầu - use case - test case}
+
+\label{tbl60}\noindent\textbf{Bảng 4.4. Ma trận truy vết tổng hợp theo nhóm use case}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{5.60cm}|p{2.33cm}|p{3.74cm}|p{2.33cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Nhóm use case} & \textbf{Số use case} & \textbf{Test case chứng minh} & \textbf{Mức đáp ứng} \\
+\hline
+\endhead
+UC1 - Xác thực và quản lý tài khoản & 8 & TC-N1-01 .. TC-N1-26 & Đáp ứng \\
+\hline
+UC2 - Hồ sơ cá nhân và cài đặt & 5 & TC-N2-01 .. TC-N2-12 & Đáp ứng \\
+\hline
+UC3 - Theo dõi và phân tích hoạt động & 5 & TC-N3-01 .. TC-N3-18 & Đáp ứng \\
+\hline
+UC4 - Tư vấn sức khỏe bằng AI & 3 & TC-N4-01 .. TC-N4-07 & Đáp ứng \\
+\hline
+UC5 - Kết bạn và bảng xếp hạng & 8 & TC-N5-01 .. TC-N5-15 & Đáp ứng \\
+\hline
+UC6 - Chia sẻ tiến độ & 3 & TC-N6-01 .. TC-N6-08 & Đáp ứng \\
+\hline
+\end{longtable}}
+
+Kết quả đánh giá cho thấy toàn bộ 32 use case đều đã được cài đặt và có ít nhất một test case chứng minh, không có use case nào ở mức Chưa đáp ứng. Chi tiết ma trận truy vết tới từng use case được trình bày trong bảng dưới đây.\par
+
+\label{tbl61}\noindent\textbf{Bảng 4.5. Ma trận truy vết use case - test case đầy đủ}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{2.33cm}|p{5.60cm}|p{4.20cm}|p{1.87cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Mã UC} & \textbf{Tên use case} & \textbf{Test case chứng minh} & \textbf{Mức đáp ứng} \\
+\hline
+\endhead
+UC1.1 & Đăng ký tài khoản bằng email & TC-N1-01, 02, 03, 04, 05 & Đáp ứng \\
+\hline
+UC1.2 & Xác thực tài khoản bằng mã OTP & TC-N1-06, 07, 08, 09 & Đáp ứng \\
+\hline
+UC1.3 & Đăng nhập bằng email và mật khẩu & TC-N1-10, 11, 12 & Đáp ứng \\
+\hline
+UC1.4 & Đăng nhập bằng Google & TC-N1-13, 14 & Đáp ứng \\
+\hline
+UC1.5 & Đổi địa chỉ email & TC-N1-15, 16, 17, 18 & Đáp ứng \\
+\hline
+UC1.6 & Đăng xuất & TC-N1-19 & Đáp ứng \\
+\hline
+UC1.7 & Xóa tài khoản & TC-N1-20 & Đáp ứng \\
+\hline
+UC1.8 & Quên mật khẩu & TC-N1-21, 22, 23, 24, 25, 26 & Đáp ứng \\
+\hline
+UC2.1 & Xem và cập nhật hồ sơ cá nhân & TC-N2-01, 02, 03 & Đáp ứng \\
+\hline
+UC2.2 & Chọn ảnh đại diện & TC-N2-04 & Đáp ứng \\
+\hline
+UC2.3 & Thiết lập mục tiêu vận động & TC-N2-05, 06 & Đáp ứng \\
+\hline
+UC2.4 & Chọn giao diện sáng - tối - theo hệ thống & TC-N2-07, 08 & Đáp ứng \\
+\hline
+UC2.5 & Bật/\allowbreak tắt thông báo đạt mục tiêu & TC-N2-09, 10 & Đáp ứng \\
+\hline
+(Settings dirty-guard) & Xác nhận khi rời tab có thay đổi chưa lưu & TC-N2-11, 12 & Đáp ứng \\
+\hline
+UC3.1 & Xem số bước chân hôm nay theo thời gian thực & TC-N3-01, 02, 03, 04, 05 & Đáp ứng \\
+\hline
+UC3.2 & Xem phút hoạt động, calo, quãng đường & TC-N3-06, 07, 08, 09 & Đáp ứng \\
+\hline
+UC3.3 & Xem dải tóm tắt 7 ngày & TC-N3-10 & Đáp ứng \\
+\hline
+UC3.4 & Chọn ngày bất kỳ để xem lại lịch sử & TC-N3-11, 12 & Đáp ứng \\
+\hline
+UC3.5 & Xem biểu đồ chi tiết theo từng giờ & TC-N3-13, 14, 15, 16 & Đáp ứng \\
+\hline
+(Vận hành chung) & Làm mới /\allowbreak  mất kết nối mạng & TC-N3-17, 18 & Đáp ứng \\
+\hline
+UC4.1 & Yêu cầu nhận tư vấn sức khỏe & TC-N4-01, 02, 03, 04 & Đáp ứng \\
+\hline
+UC4.2 & Xem lời khuyên do AI tạo ra & TC-N4-01 & Đáp ứng \\
+\hline
+UC4.3 & Thử lại khi có lỗi & TC-N4-05, 06 & Đáp ứng \\
+\hline
+(Hồ sơ chưa đủ) & Tư vấn khi hồ sơ thiếu dữ liệu & TC-N4-07 & Đáp ứng \\
+\hline
+UC5.1 & Tìm kiếm người dùng theo tên & TC-N5-01, 02 & Đáp ứng \\
+\hline
+UC5.2 & Khám phá gợi ý kết bạn & TC-N5-03 & Đáp ứng \\
+\hline
+UC5.3 & Gửi lời mời kết bạn & TC-N5-04, 05, 06 & Đáp ứng \\
+\hline
+UC5.4 & Chấp nhận /\allowbreak  từ chối lời mời & TC-N5-07, 08, 10 & Đáp ứng \\
+\hline
+UC5.5 & Thu hồi lời mời đã gửi & TC-N5-09 & Đáp ứng \\
+\hline
+UC5.6 & Hủy kết bạn & TC-N5-11 & Đáp ứng \\
+\hline
+UC5.7 & Xem danh sách bạn bè & TC-N5-12, 13 & Đáp ứng \\
+\hline
+UC5.8 & Xem bảng xếp hạng bước chân & TC-N5-14, 15 & Đáp ứng \\
+\hline
+UC6.1 & Đăng bài chia sẻ tiến độ & TC-N6-01, 08 & Đáp ứng \\
+\hline
+UC6.2 & Xem bảng tin của bạn bè & TC-N6-02, 03, 07 & Đáp ứng \\
+\hline
+UC6.3 & Thích /\allowbreak  bỏ thích bài đăng & TC-N6-04, 05, 06 & Đáp ứng \\
+\hline
+\end{longtable}}
+
+Toàn bộ 32 use case đều ở mức Đáp ứng, không có use case nào chưa được kiểm chứng bằng test case thực tế.\par
+
+\chapter*{CHƯƠNG 5. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\addcontentsline{toc}{chapter}{CHƯƠNG 5. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+
+\section*{5.1. Kết luận}
+\addcontentsline{toc}{section}{5.1. Kết luận}
+
+Đề tài đã hoàn thiện và triển khai thực tế một hệ thống theo dõi vận động đa nền tảng đáp ứng đúng mục tiêu đề ra tại mục 1.2, với kết quả chi tiết được trình bày tại mục 3.4. Kết quả kiểm thử tại Chương 4 xác nhận toàn bộ 86 test case trên sáu nhóm chức năng đều đạt, và toàn bộ 32 use case đã đặc tả đều được hiện thực và kiểm chứng bằng ma trận truy vết.\par
+
+\section*{5.2. Khó khăn và bài học kinh nghiệm}
+\addcontentsline{toc}{section}{5.2. Khó khăn và bài học kinh nghiệm}
+
+Khó khăn lớn nhất là bài toán nhiều tài khoản dùng chung một thiết bị khi theo dõi bằng cảm biến phần cứng dùng chung cho toàn hệ điều hành - một lớp lỗi chỉ bộc lộ khi có ít nhất hai tài khoản luân phiên sử dụng trên cùng một thiết bị thật, nên cần xác định rõ ngay từ khâu thiết kế phần nào là trạng thái dùng chung và phần nào phải cách ly theo tài khoản (mục 2.9.1). Một khó khăn khác là cân bằng độ chính xác và độ phức tạp khi chọn thông số cho thuật toán cửa sổ trượt (mục 2.9.2), chỉ có thể quyết định dứt điểm bằng kiểm thử trực tiếp trên thiết bị thật thay vì suy luận lý thuyết. Bài học chung rút ra là luôn tự đặt câu hỏi "nếu hai tài khoản/\allowbreak hai thiết bị xảy ra đồng thời thì sao" trước khi cài đặt mỗi tính năng liên quan tới dữ liệu dùng chung hoặc chia sẻ.\par
+
+\section*{5.3. Hạn chế của hệ thống}
+\addcontentsline{toc}{section}{5.3. Hạn chế của hệ thống}
+
+\label{tbl62}\noindent\textbf{Bảng 5.1. Hạn chế của hệ thống, nguyên nhân và mức độ ảnh hưởng}\par\vspace{4pt}
+{\footnotesize
+\begin{longtable}{|p{4.44cm}|p{5.33cm}|p{4.44cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Hạn chế} & \textbf{Nguyên nhân} & \textbf{Mức độ ảnh hưởng} \\
+\hline
+\endhead
+Tư vấn AI chỉ một lượt, không hỏi đáp nhiều lượt & Kiểm soát chi phí gọi mô hình ngôn ngữ lớn (mục 3.1.4) & Thấp \\
+\hline
+Quãng đường/\allowbreak calo là số liệu ước tính, không đo trực tiếp bằng GPS & Tránh hao pin và rủi ro riêng tư khi định vị liên tục (mục 2.9.3) & Trung bình \\
+\hline
+Chưa hỗ trợ xác thực hai yếu tố (2FA) & Ưu tiên hoàn thiện xác thực một yếu tố trong phạm vi đồ án & Trung bình \\
+\hline
+Chưa có bản iOS & Giới hạn thiết bị iOS thật để kiểm thử cảm biến & Thấp - kiến trúc Flutter đã sẵn sàng mở rộng \\
+\hline
+Đồng bộ chỉ khi có mạng, chưa có hàng đợi đồng bộ bền & Phạm vi v1 ưu tiên đúng luồng chính (mục 2.4.3) & Thấp - dữ liệu cục bộ không mất \\
+\hline
+\end{longtable}}
+
+\section*{5.4. Hướng phát triển}
+\addcontentsline{toc}{section}{5.4. Hướng phát triển}
+
+\begin{itemize}
+  \item Xây dựng bản iOS; bổ sung xuất báo cáo PDF và huy hiệu thành tích theo các mốc liên tục đạt mục tiêu.
+  \item Kết hợp cảm biến gia tốc kế/\allowbreak khí áp để nhận diện kiểu vận động và số tầng đã leo, cải thiện độ chính xác tính calo.
+  \item Mở rộng tư vấn AI: hỏi đáp tiếp theo có giới hạn lượt, tổng hợp xu hướng vận động theo tuần/\allowbreak tháng.
+  \item Tăng cường an toàn: giới hạn tần suất đăng nhập/\allowbreak OTP, xác thực hai yếu tố, access token ngắn hạn kết hợp refresh token.
+  \item Bổ sung kiểm thử hiệu năng dưới tải, giám sát/\allowbreak cảnh báo tự động, và mở rộng kiểm thử tích hợp tự động hóa (mục 4.1.2).
+\end{itemize}
+
+\chapter*{TÀI LIỆU THAM KHẢO}
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+
+\noindent\hangindent=1.2cm\hangafter=1 [1] World Health Organization, "WHO guidelines on physical activity and sedentary behaviour", 2020. Địa chỉ: https:/\allowbreak /\allowbreak www.who.int/\allowbreak publications/\allowbreak i/\allowbreak item/\allowbreak 9789240015128\par
+
+\noindent\hangindent=1.2cm\hangafter=1 [2] Google, "Flutter documentation". Địa chỉ: https:/\allowbreak /\allowbreak docs.flutter.dev/\allowbreak \par
+
+\noindent\hangindent=1.2cm\hangafter=1 [3] PostgreSQL Global Development Group, "PostgreSQL Documentation". Địa chỉ: https:/\allowbreak /\allowbreak www.postgresql.org/\allowbreak docs/\allowbreak \par
+
+\noindent\hangindent=1.2cm\hangafter=1 [4] VMware (Broadcom), "Spring Boot Reference Documentation". Địa chỉ: https:/\allowbreak /\allowbreak docs.spring.io/\allowbreak spring-boot/\allowbreak \par
+
+\noindent\hangindent=1.2cm\hangafter=1 [5] M. D. Mifflin, S. T. St Jeor, L. A. Hill, B. J. Scott, S. A. Daugherty, Y. O. Koh, "A new predictive equation for resting energy expenditure in healthy individuals", The American Journal of Clinical Nutrition, vol. 51, no. 2, 1990, tr. 241-247.\par
+
+\noindent\hangindent=1.2cm\hangafter=1 [6] B. E. Ainsworth et al., "2011 Compendium of Physical Activities: a second update of codes and MET values", Medicine \& Science in Sports \& Exercise, vol. 43, no. 8, 2011, tr. 1575-1581.\par
+
+\noindent\hangindent=1.2cm\hangafter=1 [7] IETF, M. Jones, J. Bradley, N. Sakimura, "RFC 7519 - JSON Web Token (JWT)", 2015. Địa chỉ: https:/\allowbreak /\allowbreak datatracker.ietf.org/\allowbreak doc/\allowbreak html/\allowbreak rfc7519\par
+
+\noindent\hangindent=1.2cm\hangafter=1 [8] Google, "Gemini API Documentation". Địa chỉ: https:/\allowbreak /\allowbreak ai.google.dev/\allowbreak gemini-api/\allowbreak docs\par
+
+\noindent\hangindent=1.2cm\hangafter=1 [9] Amazon Web Services, "Amazon EC2, Amazon RDS and Amazon SES Documentation". Địa chỉ: https:/\allowbreak /\allowbreak docs.aws.amazon.com/\allowbreak \par
+
+\noindent\hangindent=1.2cm\hangafter=1 [10] Google, "Android Developers - Sensors Overview (TYPE\_\allowbreak STEP\_\allowbreak COUNTER)". Địa chỉ: https:/\allowbreak /\allowbreak developer.android.com/\allowbreak guide/\allowbreak topics/\allowbreak sensors/\allowbreak sensors\_\allowbreak motion\par
+
+\noindent\hangindent=1.2cm\hangafter=1 [11] Let's Encrypt, "Certbot Documentation". Địa chỉ: https:/\allowbreak /\allowbreak eff-certbot.readthedocs.io/\allowbreak \par

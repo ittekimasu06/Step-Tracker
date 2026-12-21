@@ -21,9 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Drives the /consultant/advice endpoint through the real servlet container, same approach
- * as {@link StepsFlowIntegrationTest}. Uses {@link StubConsultantAiClient} (active under the
- * "test" profile) instead of the real Gemini API - see that class's Javadoc.
+ * Chạy endpoint /consultant/advice qua servlet container thực. Dùng {@link
+ * StubConsultantAiClient} (được kích hoạt ở profile "test") thay vì Gemini API thật.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -40,8 +39,8 @@ class ConsultantFlowIntegrationTest {
         return "user" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
-    // Registering alone no longer returns a usable token - see StepsFlowIntegrationTest's
-    // identical helper for why this also drives the verify-email step.
+    // Chỉ đăng ký thôi thì không còn trả về token dùng được nữa, nên helper này thực hiện
+    // luôn bước verify-email trước khi trả về token.
     private String registerAndGetToken() {
         String email = uniqueEmail();
         rest.postForEntity("/auth/register",

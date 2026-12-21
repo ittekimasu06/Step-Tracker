@@ -20,12 +20,10 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Drives the /profile/email/change, /profile/email/confirm and /profile/email/resend
- * endpoints through the real servlet container, same approach as {@link
- * EmailVerificationFlowIntegrationTest}/{@link FriendshipFlowIntegrationTest}. These three
- * live on {@code ProfileController} (not {@code AuthController}) because {@code /auth/**} is
- * {@code permitAll()} in {@code SecurityConfig} - every request here must carry a bearer
- * token.
+ * Chạy các endpoint /profile/email/change, /profile/email/confirm và /profile/email/resend
+ * qua servlet container thực. Ba endpoint này nằm ở {@code ProfileController} (không phải
+ * {@code AuthController}) vì {@code /auth/**} đã được {@code permitAll()} trong {@code
+ * SecurityConfig} - mọi request ở đây đều phải mang theo bearer token.
  */
 @SuppressWarnings("unchecked")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -49,7 +47,7 @@ class ChangeEmailFlowIntegrationTest {
         return headers;
     }
 
-    /** Registers, verifies, and returns a usable token - same password for every account. */
+    /** Đăng ký, verify, và trả về token dùng được - mọi tài khoản đều dùng chung một mật khẩu. */
     private String registerAndVerify(String email) {
         rest.postForEntity("/auth/register",
                 RegisterRequest.builder()
@@ -121,7 +119,7 @@ class ChangeEmailFlowIntegrationTest {
         String newToken = confirmResponse.getBody().getToken();
         assertThat(newToken).isNotBlank();
 
-        // The old token's subject (oldEmail) no longer resolves to any account.
+        // Subject của token cũ (oldEmail) không còn trỏ đến tài khoản nào nữa.
         ResponseEntity<Map> staleTokenResponse = getProfile(oldToken);
         assertThat(staleTokenResponse.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
 

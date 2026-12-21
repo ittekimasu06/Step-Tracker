@@ -1,0 +1,31 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[node distance=10mm and 14mm]
+
+\node[client] (android) {Ứng dụng\\Android};
+\node[client, below=14mm of android] (web) {Trình duyệt\\(bản Web)};
+
+\node[server, minimum width=3.2cm, right=42mm of android, yshift=6mm] (nginx) {Nginx\\(reverse proxy + TLS)};
+\node[server, minimum width=3.2cm, right=20mm of nginx] (spring) {Spring Boot\\(:8080, /api)};
+\node[client, minimum width=3.2cm, below=9mm of nginx] (webstatic) {Tệp tĩnh\\Flutter Web};
+
+\node[groupbox, fit={(nginx) (webstatic)}, inner sep=8pt, label={[font=\bfseries\small]above:Amazon EC2 (Amazon Linux 2023)}] (ec2box) {};
+
+\node[datastore, right=26mm of spring, yshift=10mm] (rds) {PostgreSQL\\(Amazon RDS)};
+\node[external, above=10mm of rds, xshift=2mm] (ses) {Amazon SES};
+\node[external, below=16mm of rds, xshift=2mm] (claude) {Gemini API\\(Google)};
+
+\draw[arr] (android) -- node[arrlbl, above]{HTTP :8080} (ec2box.west |- android);
+\draw[arr] (web) -- node[arrlbl, below]{HTTPS :443} (ec2box.west |- web);
+\draw[arr] (nginx) -- node[arrlbl, above]{/api/*} (spring);
+\draw[arr] (nginx) -- (webstatic);
+\draw[arr] (spring.east) -- node[arrlbl, above]{JDBC} (rds.west);
+\draw[arr] (spring) -- node[arrlbl, above, sloped]{SMTP} (ses);
+\draw[arr] (spring) -- node[arrlbl, below, sloped]{REST} (claude);
+
+\node[note, below=11mm of ec2box, text width=8.2cm] (note1)
+  {Chứng chỉ TLS: Let's Encrypt / Certbot, gia hạn tự động qua systemd timer. Security group chỉ mở cổng 22 (SSH), 80/443 (Nginx) và 8080 (API cho Android gọi trực tiếp).};
+
+\end{tikzpicture}
+\end{document}

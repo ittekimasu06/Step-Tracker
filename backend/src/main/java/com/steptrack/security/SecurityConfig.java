@@ -36,15 +36,15 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // Paths here are relative to server.servlet.context-path (/api), so they
-                // must NOT be prefixed with /api - the context path is stripped first.
-                // /error must be public: a validation failure (e.g. @Valid) calls
-                // response.sendError(400), which Tomcat handles via an internal forward to
-                // /error - a second pass through this filter chain. JwtAuthenticationFilter
-                // is a OncePerRequestFilter and correctly skips re-running on that forward,
-                // so the security context is empty for it; without this line, that empty
-                // context gets rejected by anyRequest().authenticated() and the client sees
-                // 401 instead of the real 400.
+                // Các path ở đây tương đối so với server.servlet.context-path (/api), nên
+                // KHÔNG được thêm tiền tố /api - context path đã bị loại bỏ trước đó.
+                // /error phải public: khi validation thất bại (vd. @Valid) gọi
+                // response.sendError(400), Tomcat xử lý bằng một forward nội bộ tới
+                // /error - tức là chạy qua filter chain này lần thứ hai. JwtAuthenticationFilter
+                // là OncePerRequestFilter nên tự động bỏ qua lần chạy lại trên forward đó,
+                // do đó security context rỗng ở lượt này; nếu thiếu dòng này, context rỗng
+                // sẽ bị anyRequest().authenticated() từ chối và client sẽ nhận 401 thay vì
+                // mã lỗi 400 thực sự.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/auth/**",
@@ -54,8 +54,8 @@ public class SecurityConfig {
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
-                // Return 401 rather than the default 403 so the client can tell
-                // "not signed in / token expired" apart from "forbidden".
+                // Trả về 401 thay vì mặc định 403 để client phân biệt được
+                // "chưa đăng nhập / token hết hạn" với "không có quyền".
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

@@ -1,0 +1,230 @@
+\chapter*{LỜI CAM ĐOAN}
+
+\noindent Tên tôi là: Nguyễn Đức Doanh\par
+
+\noindent Mã sinh viên: 22010425 \hspace{1cm} Lớp: K16-CNTTVJ2\par
+
+\noindent Ngành: Công nghệ thông tin Việt – Nhật\par
+
+\noindent Tôi đã thực hiện đồ án tốt nghiệp với đề tài: Xây dựng ứng dụng mobile đa nền tảng theo dõi và phân tích quãng đường đi bộ tích hợp AI tư vấn sức khỏe.\par
+
+Tôi xin cam đoan đây là đề tài nghiên cứu của riêng tôi và được sự hướng dẫn của [Họ và tên giảng viên hướng dẫn].\par
+
+Các nội dung, kết quả và mã nguồn trong đồ án là trung thực và chưa từng được công bố trong bất kỳ công trình nào khác. Những tài liệu tham khảo được sử dụng trong báo cáo đều đã được trích dẫn rõ ràng theo đúng quy định. Nếu có bất kỳ sai phạm nào liên quan đến tính trung thực của nội dung báo cáo, tôi xin hoàn toàn chịu trách nhiệm.\par
+
+\vspace{15.0pt}
+\begin{flushright}
+\textit{Hà Nội, ngày \hspace{1cm} tháng \hspace{1cm} năm 2026}
+\end{flushright}
+
+\noindent
+\begin{minipage}[t]{0.5\textwidth}\centering \textbf{GIẢNG VIÊN HƯỚNG DẪN}\\ \textit{(Ký, ghi rõ họ tên)}\end{minipage}%
+\begin{minipage}[t]{0.5\textwidth}\centering \textbf{SINH VIÊN}\\ \textit{(Ký, ghi rõ họ tên)}\end{minipage}\par
+
+\clearpage
+
+\chapter*{LỜI CẢM ƠN}
+
+Em xin gửi lời cảm ơn chân thành đến [Họ và tên giảng viên hướng dẫn] đã tận tình hướng dẫn, góp ý và đồng hành cùng em trong suốt quá trình thực hiện đồ án tốt nghiệp. Những nhận xét và định hướng của cô/\allowbreak thầy đã giúp em nhìn nhận rõ hơn những điểm còn thiếu sót trong thiết kế ban đầu và từng bước hoàn thiện hệ thống theo đúng mục tiêu đề ra.\par
+
+Em cũng xin gửi lời cảm ơn tới tập thể quý thầy cô Khoa Công nghệ thông tin, Đại học Phenikaa đã truyền đạt kiến thức nền tảng về phân tích thiết kế hệ thống, lập trình di động, cơ sở dữ liệu và an toàn thông tin trong suốt quá trình học tập - đây chính là hành trang trực tiếp giúp em thực hiện được đồ án này.\par
+
+Do thời gian và kiến thức còn hạn chế, đồ án khó tránh khỏi những thiếu sót. Em rất mong nhận được sự góp ý của quý thầy cô để đồ án được hoàn thiện hơn. Em xin chân thành cảm ơn.\par
+
+\clearpage
+
+\chapter*{TÓM TẮT ĐỒ ÁN TỐT NGHIỆP}
+
+Đề tài "Xây dựng ứng dụng mobile đa nền tảng theo dõi và phân tích quãng đường đi bộ tích hợp AI tư vấn sức khỏe" hướng tới một thực tế là phần lớn người dùng phổ thông tại Việt Nam chưa hình thành thói quen vận động đều đặn, trong khi các công cụ theo dõi sức khỏe có sẵn trên thị trường hoặc đòi hỏi thiết bị đeo chuyên dụng, hoặc không đưa ra được lời khuyên gắn với dữ liệu vận động thực tế của từng cá nhân.\par
+
+Hệ thống được xây dựng theo kiến trúc ba lớp, gồm ứng dụng di động phát triển bằng Flutter chạy đồng thời trên Android và nền tảng Web, máy chủ ứng dụng viết bằng Spring Boot cung cấp REST API xác thực bằng JSON Web Token, và cơ sở dữ liệu PostgreSQL triển khai trên Amazon RDS. Hệ thống đo bước chân trực tiếp từ cảm biến phần cứng của thiết bị, tự tính toán phút hoạt động, lượng calo tiêu thụ và quãng đường ước tính, lưu trữ chi tiết theo từng giờ trong ngày, đồng thời tích hợp mô hình ngôn ngữ lớn Gemini của Google để sinh lời khuyên sức khỏe một lần dựa trên hồ sơ và 14 ngày dữ liệu vận động gần nhất của người dùng. Hệ thống còn cho phép người dùng kết bạn, xem bảng xếp hạng bước chân và chia sẻ tiến độ vận động trong ngày với bạn bè.\par
+
+Quá trình thực hiện gồm khảo sát hiện trạng, phân tích yêu cầu, thiết kế kiến trúc và cơ sở dữ liệu, cài đặt, kiểm thử và triển khai hệ thống lên hạ tầng Amazon Web Services thực tế, có thể truy cập công khai qua Internet.\par
+
+Kết quả là một ứng dụng hoàn chỉnh, chạy ổn định trên thiết bị Android thật và trên trình duyệt web, giải quyết đúng bài toán đặt ra: đo đạc vận động chính xác khi nhiều tài khoản cùng dùng chung một thiết bị, đưa ra số liệu phút hoạt động và calo gần với thực tế hơn so với cách tính tuyến tính đơn giản, và cung cấp lời khuyên sức khỏe có cơ sở từ dữ liệu thay vì nội dung chung chung.\par
+
+\clearpage
+
+\renewcommand{\contentsname}{MỤC LỤC}
+\tableofcontents
+
+\chapter*{DANH MỤC HÌNH ẢNH}
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
+
+\noindent Hình 2.1. Sơ đồ use case tổng quan hệ thống\dotfill\pageref{fig1}\par
+
+\noindent Hình 2.2. Nhóm UC1 - Xác thực và quản lý tài khoản\dotfill\pageref{fig2}\par
+
+\noindent Hình 2.3. Nhóm UC2 - Hồ sơ cá nhân và cài đặt\dotfill\pageref{fig4}\par
+
+\noindent Hình 2.4. Nhóm UC3 - Theo dõi và phân tích hoạt động\dotfill\pageref{fig6}\par
+
+\noindent Hình 2.5. Nhóm UC4 - Tư vấn sức khỏe bằng AI\dotfill\pageref{fig8}\par
+
+\noindent Hình 2.6. Nhóm UC5 - Kết bạn và bảng xếp hạng\dotfill\pageref{fig10}\par
+
+\noindent Hình 2.7. Nhóm UC6 - Chia sẻ tiến độ\dotfill\pageref{fig12}\par
+
+\noindent Hình 2.8. Biểu đồ tuần tự đăng ký tài khoản\dotfill\pageref{fig15}\par
+
+\noindent Hình 2.9. Biểu đồ tuần tự xác thực tài khoản bằng mã OTP\dotfill\pageref{fig16}\par
+
+\noindent Hình 2.10. Biểu đồ tuần tự đăng nhập bằng email và mật khẩu\dotfill\pageref{fig17}\par
+
+\noindent Hình 2.11. Biểu đồ tuần tự đổi địa chỉ email\dotfill\pageref{fig18}\par
+
+\noindent Hình 2.12. Biểu đồ tuần tự quên mật khẩu\dotfill\pageref{fig19}\par
+
+\noindent Hình 2.13. Biểu đồ tuần tự đồng bộ số bước chân lên máy chủ\dotfill\pageref{fig20}\par
+
+\noindent Hình 2.14. Biểu đồ tuần tự nhận tư vấn sức khỏe từ AI\dotfill\pageref{fig21}\par
+
+\noindent Hình 2.15. Biểu đồ tuần tự gửi và chấp nhận lời mời kết bạn\dotfill\pageref{fig22}\par
+
+\noindent Hình 2.16. Biểu đồ tuần tự đăng bài chia sẻ tiến độ và thích bài đăng\dotfill\pageref{fig23}\par
+
+\noindent Hình 2.17. Biểu đồ hoạt động đăng ký tài khoản và xác thực OTP\dotfill\pageref{fig24}\par
+
+\noindent Hình 2.18. Biểu đồ hoạt động đăng nhập\dotfill\pageref{fig25}\par
+
+\noindent Hình 2.19. Biểu đồ hoạt động đồng bộ bước chân khi nhiều tài khoản dùng chung thiết bị\dotfill\pageref{fig26}\par
+
+\noindent Hình 2.20. Biểu đồ hoạt động tính phút hoạt động theo cửa sổ trượt\dotfill\pageref{fig27}\par
+
+\noindent Hình 2.21. Biểu đồ hoạt động đổi địa chỉ email\dotfill\pageref{fig28}\par
+
+\noindent Hình 2.22. Biểu đồ hoạt động gửi và chấp nhận lời mời kết bạn\dotfill\pageref{fig29}\par
+
+\noindent Hình 2.23. Biểu đồ hoạt động nhận tư vấn sức khỏe từ AI\dotfill\pageref{fig30}\par
+
+\noindent Hình 2.24. Biểu đồ hoạt động đăng bài chia sẻ tiến độ\dotfill\pageref{fig31}\par
+
+\noindent Hình 2.25. Biểu đồ hoạt động thích /\allowbreak  bỏ thích bài đăng\dotfill\pageref{fig32}\par
+
+\noindent Hình 2.26. Biểu đồ hoạt động thiết lập mục tiêu vận động\dotfill\pageref{fig33}\par
+
+\noindent Hình 2.27. Biểu đồ hoạt động thông báo khi đạt mục tiêu\dotfill\pageref{fig34}\par
+
+\noindent Hình 2.28. Biểu đồ hoạt động quên mật khẩu\dotfill\pageref{fig35}\par
+
+\noindent Hình 2.29. Biểu đồ lớp phân hệ tài khoản và hồ sơ cá nhân\dotfill\pageref{fig36}\par
+
+\noindent Hình 2.30. Biểu đồ lớp phân hệ hoạt động, kết bạn và chia sẻ\dotfill\pageref{fig37}\par
+
+\noindent Hình 2.31. Sơ đồ kiến trúc tổng quan hệ thống\dotfill\pageref{fig38}\par
+
+\noindent Hình 2.32. Kiến trúc phân lớp của máy chủ ứng dụng và ứng dụng di động\dotfill\pageref{fig39}\par
+
+\noindent Hình 2.33. Sơ đồ triển khai hệ thống trên hạ tầng AWS\dotfill\pageref{fig40}\par
+
+\noindent Hình 2.34. Sơ đồ quan hệ thực thể (ER) toàn cơ sở dữ liệu\dotfill\pageref{fig41}\par
+
+\noindent Hình 2.35. So sánh gộp theo phút lịch cố định và cửa sổ trượt 30 giây\dotfill\pageref{fig49}\par
+
+\noindent Hình 2.36. Biểu đồ tuần tự phân bổ bước chân theo giờ khi có khoảng trống\dotfill\pageref{fig50}\par
+
+\noindent Hình 3.1. Mockup màn hình đăng ký, xác thực OTP và đăng nhập\dotfill\pageref{fig52}\par
+
+\noindent Hình 3.2. Mockup màn hình Hoạt động hôm nay\dotfill\pageref{fig53}\par
+
+\noindent Hình 3.3. Mockup màn hình tư vấn sức khỏe bằng AI\dotfill\pageref{fig54}\par
+
+\noindent Hình 3.4. Mockup màn hình bạn bè và bảng xếp hạng\dotfill\pageref{fig55}\par
+
+\noindent Hình 3.5. Mockup màn hình cài đặt\dotfill\pageref{fig56}\par
+
+\chapter*{DANH MỤC BẢNG BIỂU}
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+
+\noindent Bảng 2.1. Nhóm UC1 - Xác thực và quản lý tài khoản\dotfill\pageref{tbl3}\par
+
+\noindent Bảng 2.2. Nhóm UC2 - Hồ sơ cá nhân và cài đặt\dotfill\pageref{tbl5}\par
+
+\noindent Bảng 2.3. Nhóm UC3 - Theo dõi và phân tích hoạt động\dotfill\pageref{tbl7}\par
+
+\noindent Bảng 2.4. Nhóm UC4 - Tư vấn sức khỏe bằng AI\dotfill\pageref{tbl9}\par
+
+\noindent Bảng 2.5. Nhóm UC5 - Kết bạn và bảng xếp hạng\dotfill\pageref{tbl11}\par
+
+\noindent Bảng 2.6. Nhóm UC6 - Chia sẻ tiến độ\dotfill\pageref{tbl13}\par
+
+\noindent Bảng 2.7. Bảng tổng hợp số lượng use case theo nhóm\dotfill\pageref{tbl14}\par
+
+\noindent Bảng 2.8. Bảng users\dotfill\pageref{tbl42}\par
+
+\noindent Bảng 2.9. Bảng user\_\allowbreak profiles\dotfill\pageref{tbl43}\par
+
+\noindent Bảng 2.10. Bảng daily\_\allowbreak steps\dotfill\pageref{tbl44}\par
+
+\noindent Bảng 2.11. Bảng hourly\_\allowbreak steps (chỉ lưu 7 ngày gần nhất, tự động dọn định kỳ)\dotfill\pageref{tbl45}\par
+
+\noindent Bảng 2.12. Bảng friendships\dotfill\pageref{tbl46}\par
+
+\noindent Bảng 2.13. Bảng posts\dotfill\pageref{tbl47}\par
+
+\noindent Bảng 2.14. Bảng post\_\allowbreak likes\dotfill\pageref{tbl48}\par
+
+\noindent Bảng 3.1. Thành phần công nghệ của hệ thống\dotfill\pageref{tbl51}\par
+
+\noindent Bảng 4.1. Yêu cầu phần cứng và môi trường kiểm thử\dotfill\pageref{tbl57}\par
+
+\noindent Bảng 4.2. Tỉ lệ đạt theo từng nhóm chức năng\dotfill\pageref{tbl58}\par
+
+\noindent Bảng 4.3. Danh sách đầy đủ test case (tất cả đều đạt - Pass)\dotfill\pageref{tbl59}\par
+
+\noindent Bảng 4.4. Ma trận truy vết tổng hợp theo nhóm use case\dotfill\pageref{tbl60}\par
+
+\noindent Bảng 4.5. Ma trận truy vết use case - test case đầy đủ\dotfill\pageref{tbl61}\par
+
+\noindent Bảng 5.1. Hạn chế của hệ thống, nguyên nhân và mức độ ảnh hưởng\dotfill\pageref{tbl62}\par
+
+\chapter*{DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
+
+{\footnotesize
+\begin{longtable}{|p{3.61cm}|p{10.82cm}|}
+\hline
+\rowcolor[HTML]{D9E2F3}\textbf{Thuật ngữ} & \textbf{Giải thích} \\
+\hline
+\endhead
+API & Application Programming Interface - Giao diện lập trình ứng dụng \\
+\hline
+REST & Representational State Transfer - kiểu kiến trúc API phổ biến dựa trên giao thức HTTP \\
+\hline
+JSON & JavaScript Object Notation - định dạng dữ liệu dạng văn bản dùng để trao đổi dữ liệu \\
+\hline
+JWT & JSON Web Token - định dạng token dùng để xác thực và trao đổi thông tin an toàn giữa ứng dụng và máy chủ \\
+\hline
+OTP & One-Time Password - mật khẩu dùng một lần \\
+\hline
+BCrypt & Thuật toán băm mật khẩu một chiều có độ trễ tính toán cao, chống dò mật khẩu bằng phương pháp thử toàn bộ \\
+\hline
+ORM & Object-Relational Mapping - Ánh xạ đối tượng - quan hệ \\
+\hline
+UUID & Universally Unique Identifier - định danh duy nhất toàn cục \\
+\hline
+MET & Metabolic Equivalent of Task - đơn vị đo cường độ vận động dựa trên tỉ lệ so với mức tiêu hao năng lượng lúc nghỉ \\
+\hline
+BMR & Basal Metabolic Rate - năng lượng tiêu hao cơ bản của cơ thể lúc nghỉ ngơi hoàn toàn \\
+\hline
+Checkpoint & Mốc tham chiếu lưu giá trị cảm biến tại một thời điểm, dùng để tính phần chênh lệch phát sinh về sau \\
+\hline
+Cửa sổ trượt & Kỹ thuật xét một khoảng thời gian di động gần nhất (thay vì mốc cố định) để quyết định một điều kiện có được thỏa mãn hay không \\
+\hline
+Endpoint & Điểm cuối API - đường dẫn tiếp nhận yêu cầu HTTP \\
+\hline
+CI/\allowbreak CD & Continuous Integration /\allowbreak  Continuous Deployment - tích hợp và triển khai liên tục \\
+\hline
+AWS & Amazon Web Services - nền tảng điện toán đám mây của Amazon \\
+\hline
+EC2 & Amazon Elastic Compute Cloud - dịch vụ máy chủ ảo của AWS \\
+\hline
+RDS & Amazon Relational Database Service - dịch vụ cơ sở dữ liệu quan hệ được quản lý của AWS \\
+\hline
+SES & Amazon Simple Email Service - dịch vụ gửi email của AWS \\
+\hline
+LLM & Large Language Model - mô hình ngôn ngữ lớn \\
+\hline
+Use case & Trường hợp sử dụng \\
+\hline
+\end{longtable}}

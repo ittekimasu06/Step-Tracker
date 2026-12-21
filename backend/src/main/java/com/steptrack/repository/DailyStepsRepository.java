@@ -17,13 +17,14 @@ public interface DailyStepsRepository extends JpaRepository<DailySteps, UUID> {
     void deleteByUserId(UUID userId);
 
     /**
-     * Total steps for {@code userId} across [from, to] inclusive - for the friends
-     * leaderboard. A scalar aggregate with no GROUP BY always returns exactly one row
-     * even when zero {@code daily_steps} rows match (SUM is then NULL, COALESCE makes it
-     * 0) - this is deliberate so a friend with no activity in the period still appears
-     * ranked at 0 rather than being silently dropped. Do NOT "optimize" this to a
-     * GROUP BY user_id query across multiple users at once - that form omits any user
-     * with zero matching rows entirely, reintroducing exactly the bug this avoids.
+     * Tổng số bước của {@code userId} trong khoảng [from, to] (bao gồm cả hai đầu) - dùng
+     * cho leaderboard bạn bè. Một scalar aggregate không có GROUP BY luôn trả về đúng một
+     * hàng kể cả khi không có hàng {@code daily_steps} nào khớp (SUM lúc đó là NULL,
+     * COALESCE biến nó thành 0) - đây là chủ đích, để một người bạn không có hoạt động nào
+     * trong kỳ vẫn xuất hiện trong bảng xếp hạng với 0 điểm thay vì bị âm thầm loại bỏ.
+     * KHÔNG "tối ưu" thành một query GROUP BY user_id cho nhiều user cùng lúc - cách đó sẽ
+     * bỏ sót hoàn toàn những user không có hàng nào khớp, tái tạo lại đúng cái bug mà cách
+     * làm này đang tránh.
      */
     @Query("SELECT COALESCE(SUM(d.stepCount), 0) FROM DailySteps d "
             + "WHERE d.userId = :userId AND d.stepDate BETWEEN :from AND :to")

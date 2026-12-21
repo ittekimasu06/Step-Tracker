@@ -9,12 +9,12 @@ import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 
-/// Reached from Settings' Account section (see AccountSettingsWidget) via `context.push` -
-/// not part of the pre-auth routing (unlike VerifyEmailScreen/app_routes.dart's isAuthRoute
-/// check), since this flow only ever runs while already signed in. Local two-step state:
-/// step 1 collects the current password + new email, step 2 confirms the OTP sent to the new
-/// address - visually mirrors the OTP step of VerifyEmailScreen, duplicated rather than
-/// shared since it's a single self-contained countdown timer and a handful of widgets.
+/// Được điều hướng tới từ mục Account trong Settings (xem AccountSettingsWidget) qua `context.push` -
+/// không thuộc routing trước khi đăng nhập (pre-auth) (khác với kiểm tra isAuthRoute của
+/// VerifyEmailScreen/app_routes.dart), vì luồng này chỉ chạy khi đã đăng nhập. State cục bộ gồm hai bước:
+/// bước 1 thu thập mật khẩu hiện tại + email mới, bước 2 xác nhận OTP gửi đến địa chỉ mới -
+/// giống hệt về mặt giao diện với bước OTP của VerifyEmailScreen, nhưng được lặp lại thay vì
+/// dùng chung vì đây chỉ là một countdown timer độc lập cùng vài widget nhỏ.
 class ChangeEmailScreen extends StatefulWidget {
   const ChangeEmailScreen({super.key});
 
@@ -72,10 +72,10 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
     final auth = context.read<AuthProvider>();
     final success = await auth.confirmEmailChange(_codeController.text.trim());
     if (success && mounted) {
-      // go() (not pop()) so this always lands cleanly on Settings regardless of how many
-      // pages are on the stack - a plain pop() here could race with the redirect that
-      // AuthProvider's notifyListeners (fired moments earlier, still on this route) triggers,
-      // leaving a stray duplicate of this screen on top instead of returning to Settings.
+      // Dùng go() (không phải pop()) để luôn quay về Settings một cách sạch sẽ bất kể stack có
+      // bao nhiêu page - nếu dùng pop() đơn thuần ở đây có thể race với redirect mà
+      // notifyListeners của AuthProvider (vừa được gọi trước đó, vẫn trên route này) kích hoạt,
+      // để lại một bản sao thừa của màn hình này nằm trên cùng thay vì quay về Settings.
       final messenger = ScaffoldMessenger.of(context);
       context.go(AppRoutes.settingsScreen);
       messenger.showSnackBar(

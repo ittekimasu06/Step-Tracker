@@ -32,13 +32,13 @@ import java.util.stream.Collectors;
 import static com.steptrack.model.Friendship.FriendshipStatus.ACCEPTED;
 
 /**
- * Friends-only progress-sharing posts (the Connect tab's feed) - see {@link Post}'s doc for
- * why a post is a frozen snapshot rather than a live reference. Shares {@link
- * FriendshipRepository}'s "friend ids involving self" pattern with {@code
- * FriendshipService.getLeaderboard}, and the same "never accept an unchecked cross-user id"
- * posture {@code FriendshipService}'s class doc establishes - {@link #like}/{@link #unlike}
- * independently re-derive whether the caller may act on a post rather than trusting that a
- * {@code postId} the client sent was something it legitimately saw in its own feed.
+ * Các bài đăng chia sẻ tiến độ chỉ dành cho bạn bè (feed của tab Connect); mỗi post là một
+ * snapshot đóng băng thay vì một tham chiếu sống tới dữ liệu hiện tại (xem {@link Post}).
+ * Dùng chung pattern "friend ids involving self" của {@link FriendshipRepository} với
+ * {@code FriendshipService.getLeaderboard}. {@link #like}/{@link #unlike} tự kiểm tra lại
+ * độc lập xem caller có được phép thao tác trên post hay không, thay vì tin tưởng rằng
+ * {@code postId} client gửi lên chắc chắn là thứ mà client đã thấy một cách hợp lệ trong
+ * feed của chính nó.
  */
 @Service
 @RequiredArgsConstructor
@@ -112,11 +112,11 @@ public class PostService {
     }
 
     /**
-     * A post is only ever likeable by its own author or an accepted friend of theirs - the
-     * exact same boundary that already decides whether a post even appears in someone's feed
-     * (see {@link #getFeed}), re-checked here independently rather than trusted from the
-     * client, since a {@code postId} arrives as a bare path variable with no proof it came
-     * from the caller's own feed response.
+     * Một post chỉ có thể được like bởi chính tác giả hoặc một người bạn đã được chấp nhận
+     * của họ - đúng ranh giới đã quyết định việc một post có xuất hiện trong feed của ai đó
+     * hay không (xem {@link #getFeed}), được kiểm tra lại độc lập ở đây thay vì tin tưởng từ
+     * phía client, vì {@code postId} đến dưới dạng một path variable trần trụi, không có gì
+     * chứng minh nó thực sự đến từ response feed của chính caller.
      */
     private void requireCanView(UUID selfId, UUID postAuthorId) {
         if (selfId.equals(postAuthorId)) {

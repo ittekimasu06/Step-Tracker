@@ -15,13 +15,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The first controller in this codebase whose endpoints can return data belonging to a
- * user other than the caller (a friend's today step count/active minutes) - see
- * {@code FriendshipService}'s doc for how that boundary is enforced. Error responses use
- * {@code ResponseEntity<?>} + a real {@code message} body (the {@code ConsultantController}
- * precedent), not the usual bare {@code .build()}, since this feature has several distinct
- * user-facing validation states ("already friends", "request already sent", etc.) worth
- * showing verbatim rather than a generic failure message.
+ * Controller đầu tiên trong codebase này có endpoint có thể trả về dữ liệu thuộc về một
+ * user khác chứ không phải người gọi (số bước chân hôm nay/số phút hoạt động của bạn bè).
+ * Các response lỗi dùng {@code ResponseEntity<?>} kèm body {@code message} thực sự (theo
+ * tiền lệ của {@code ConsultantController}), không dùng {@code .build()} trống như thường
+ * lệ, vì tính năng này có nhiều trạng thái validate khác nhau hướng tới người dùng
+ * ("already friends", "request already sent", v.v.) đáng để hiển thị nguyên văn thay vì
+ * một thông báo lỗi chung chung.
  */
 @RestController
 @RequestMapping("/friends")
@@ -223,7 +223,7 @@ public class FriendController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
-    /** Internal signal only - never leaves this controller, see {@link #unauthorized()}. */
+    /** Chỉ là tín hiệu nội bộ - không bao giờ thoát ra khỏi controller này, xem {@link #unauthorized()}. */
     private static class UnauthorizedException extends RuntimeException {
     }
 }

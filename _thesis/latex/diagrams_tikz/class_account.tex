@@ -1,0 +1,19 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\newcommand{\cls}[3]{\begin{tabular}{l}\textbf{#1}\\\hline #2\\\hline #3\end{tabular}}
+\tikzset{clsbox/.style={draw=black!70, rounded corners=2pt, fill=green!5, align=left, font=\scriptsize, inner sep=6pt, line width=0.8pt}}
+\begin{document}
+\begin{tikzpicture}[node distance=16mm and 20mm]
+
+\node[clsbox] (ctrl) {\cls{AuthController / ProfileController}{}{+register()\\+login()\\+verifyEmail(otp)\\+changeEmail(newEmail)\\+confirmChangeEmail(otp)\\+getProfile() / +updateProfile()\\+deleteAccount()}};
+\node[clsbox, below=of ctrl] (svc) {\cls{AuthService / ProfileService}{}{+register()\\+authenticateUser()\\+verifyOtp()\\+changeEmail()\\+updateProfile()}};
+\node[clsbox, below left=of svc, xshift=-6mm] (user) {\cls{User}{-id: UUID\\-email: String\\-passwordHash: String\\-emailVerified: boolean\\-pendingEmail: String}{}};
+\node[clsbox, below right=of svc, xshift=6mm] (profile) {\cls{UserProfile}{-userId: UUID\\-username: String\\-age, weightKg, heightCm\\-stepGoal, activeMinutesGoal\\-calorieGoal: int}{}};
+
+\draw[-{Triangle[open]}, dashed] (ctrl) -- node[arrlbl]{sử dụng} (svc);
+\draw[-{Triangle[open]}, dashed] (svc) -- node[arrlbl, left]{quản lý} (user);
+\draw[-{Triangle[open]}, dashed] (svc) -- node[arrlbl, right]{quản lý} (profile);
+\draw[-] (user) -- node[arrlbl, pos=0.3]{1} node[arrlbl, pos=0.7]{1} (profile);
+
+\end{tikzpicture}
+\end{document}

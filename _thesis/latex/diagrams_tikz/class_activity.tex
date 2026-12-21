@@ -1,0 +1,29 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\newcommand{\cls}[3]{\begin{tabular}{l}\textbf{#1}\\\hline #2\\\hline #3\end{tabular}}
+\tikzset{clsbox/.style={draw=black!70, rounded corners=2pt, fill=green!5, align=left, font=\scriptsize, inner sep=6pt, line width=0.8pt}}
+\begin{document}
+\begin{tikzpicture}[node distance=14mm and 16mm]
+
+\node[clsbox] (stepsvc) {\cls{StepController / StepService}{}{+getSteps(date)\\+putSteps(date, count)\\+getHourlySteps(date)\\+putHourlySteps(date)}};
+\node[clsbox, below=of stepsvc] (daily) {\cls{DailySteps}{-userId: UUID\\-stepDate: Date\\-stepCount: int\\-activeMinutes: int}{}};
+\node[clsbox, right=of daily] (hourly) {\cls{HourlySteps}{-userId: UUID\\-stepDate: Date\\-hourOfDay: int\\-stepCount: int}{}};
+
+\node[clsbox, left=32mm of stepsvc] (friendsvc) {\cls{FriendController / FriendService}{}{+search(name)\\+sendRequest(toId)\\+respondRequest(id, accept)\\+unfriend(id)\\+getLeaderboard()}};
+\node[clsbox, below=of friendsvc] (friend) {\cls{Friendship}{-requesterId: UUID\\-addresseeId: UUID\\-status: Enum}{}};
+
+\node[clsbox, right=32mm of stepsvc] (postsvc) {\cls{PostController / PostService}{}{+createPost()\\+getFeed(page)\\+like(postId)\\+unlike(postId)}};
+\node[clsbox, below=of postsvc] (post) {\cls{Post}{-userId: UUID\\-postDate: Date\\-stepCount, calorieCount\\-activeMinutes: int}{}};
+\node[clsbox, below=of post] (like) {\cls{PostLike}{-postId: UUID\\-userId: UUID}{}};
+
+\draw[-{Triangle[open]}, dashed] (stepsvc) -- node[arrlbl, left]{quản lý} (daily);
+\draw[-{Triangle[open]}, dashed] (stepsvc.south) -- node[arrlbl, right]{quản lý} (hourly.north);
+\draw[-{Triangle[open]}, dashed] (friendsvc) -- node[arrlbl]{quản lý} (friend);
+\draw[-{Triangle[open]}, dashed] (postsvc) -- node[arrlbl]{quản lý} (post);
+\draw[-] (post) -- node[arrlbl, pos=0.3]{1} node[arrlbl, pos=0.7]{n} (like);
+
+\node[below=22mm of friend, xshift=42mm, text width=12.5cm, font=\scriptsize, align=left]
+ {Ghi chú: quan hệ giữa \texttt{Post}/\texttt{DailySteps} và giữa \texttt{PostLike}/\texttt{Friendship} không được vẽ ở đây vì không có khóa ngoại trực tiếp tương ứng — xem sơ đồ quan hệ thực thể tại mục 2.7.2 để biết đầy đủ các ràng buộc khóa ngoại thực tế giữa các bảng.};
+
+\end{tikzpicture}
+\end{document}

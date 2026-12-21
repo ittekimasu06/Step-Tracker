@@ -7,10 +7,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Replaces {@link SesEmailService} under the {@code test} profile so integration tests never
- * send a real email - mirrors {@code StubConsultantAiClient}'s doc/shape. Records the last
- * code sent per address so tests can read it back and drive the real verify endpoint, rather
- * than needing to inspect a real inbox.
+ * Thay thế {@link SesEmailService} ở profile {@code test} để các integration test không bao
+ * giờ gửi email thật. Ghi lại code gần nhất đã gửi cho mỗi địa chỉ để test có thể đọc lại và
+ * gọi endpoint verify thật, thay vì phải kiểm tra một inbox thật.
  */
 @Service
 @Profile("test")
@@ -35,5 +34,10 @@ public class StubEmailService implements EmailService {
     @Override
     public void sendEmailChangedNotice(String toOldEmail, String newEmail) {
         lastChangeNoticeNewEmailByOldEmail.put(toOldEmail, newEmail);
+    }
+
+    @Override
+    public void sendPasswordResetCode(String toEmail, String code) {
+        lastCodeByEmail.put(toEmail, code);
     }
 }

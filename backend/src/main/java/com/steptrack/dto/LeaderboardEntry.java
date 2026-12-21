@@ -17,10 +17,9 @@ public class LeaderboardEntry {
     private String avatarId;
     private int steps;
 
-    // Boxed Boolean, not primitive - a primitive `boolean isSelf` gets Lombok's
-    // `isSelf()` getter, which Jackson strips the "is" prefix from and serializes
-    // as JSON key "self", not "isSelf". Boxed Boolean gets `getIsSelf()`, which
-    // Jackson correctly serializes as "isSelf" - same convention already used by
-    // UserProfile.profileCompleted.
+    // Dùng Boolean (boxed), không dùng primitive - `boolean isSelf` primitive sẽ có getter
+    // `isSelf()` của Lombok, và Jackson sẽ bỏ tiền tố "is" rồi serialize thành JSON key
+    // "self" chứ không phải "isSelf". Boolean (boxed) có getter `getIsSelf()`, được Jackson
+    // serialize đúng thành "isSelf" - cùng quy ước đã dùng ở UserProfile.profileCompleted.
     private Boolean isSelf;
 }

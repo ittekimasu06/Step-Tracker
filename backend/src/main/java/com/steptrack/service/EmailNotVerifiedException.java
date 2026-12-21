@@ -1,10 +1,10 @@
 package com.steptrack.service;
 
 /**
- * Thrown by {@link AuthService#login} when the password matched but the account's email has
- * never been verified - distinct from {@code BadCredentialsException} (wrong email/password)
- * so {@code AuthController} can tell the two apart and route the client to the verification
- * screen instead of showing a generic "invalid credentials" error.
+ * Được ném bởi {@link AuthService#login} khi mật khẩu đúng nhưng email của tài khoản
+ * chưa từng được xác minh - khác với {@code BadCredentialsException} (sai email/mật khẩu)
+ * để {@code AuthController} có thể phân biệt hai trường hợp và điều hướng client đến
+ * màn hình xác minh thay vì hiển thị lỗi "invalid credentials" chung chung.
  */
 public class EmailNotVerifiedException extends RuntimeException {
     public EmailNotVerifiedException(String message) {

@@ -4,9 +4,9 @@ import '../../services/api_client.dart';
 import '../../services/friend_service.dart';
 import '../../theme/app_theme.dart';
 
-/// A real pushed screen (not a bottom-nav tab) - has a genuine back button.
-/// Splits what used to be [FriendsScreen]'s single inline "Requests" tab
-/// (received only) into Sent/Received sub-tabs.
+/// Là một màn hình được push thực sự (không phải tab bottom-nav) - có nút back
+/// thật sự. Tách tab "Requests" vốn nằm inline trong [FriendsScreen] trước đây
+/// (chỉ hiển thị received) thành hai sub-tab Sent/Received.
 class FriendRequestsScreen extends StatefulWidget {
   const FriendRequestsScreen({super.key});
 

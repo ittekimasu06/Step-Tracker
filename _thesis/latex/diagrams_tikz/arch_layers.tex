@@ -1,0 +1,34 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[node distance=7mm]
+
+% ---- Server side (left column) ----
+\node[server, minimum width=4cm] (ctrl) {Controller};
+\node[server, minimum width=4cm, below=of ctrl] (svc) {Service};
+\node[server, minimum width=4cm, below=of svc] (repo) {Repository\\(Spring Data JPA)};
+\node[server, minimum width=4cm, below=of repo] (entity) {Entity};
+\node[datastore, below=10mm of entity, minimum width=3cm] (db) {PostgreSQL};
+
+\draw[arr] (ctrl) -- (svc);
+\draw[arr] (svc) -- (repo);
+\draw[arr] (repo) -- (entity);
+\draw[arr] (entity) -- (db);
+
+\node[above=2mm of ctrl, font=\bfseries\small] {Máy chủ ứng dụng (Spring Boot)};
+
+% ---- Client side (right column) ----
+\node[client, minimum width=4.6cm, right=32mm of ctrl] (ui) {Presentation\\(màn hình, widget)};
+\node[actorbox, minimum width=4.6cm, below=of ui] (provider) {Provider\\(trạng thái toàn cục)};
+\node[client, minimum width=4.4cm, below=of provider] (csvc) {Service\\(gồm StepTracker)};
+\node[client, minimum width=4.4cm, below=of csvc] (apic) {ApiClient (Dio)};
+
+\draw[arr] (ui) -- (provider);
+\draw[arr] (ui) -- (csvc);
+\draw[arr] (csvc) -- (apic);
+\draw[arr] (apic.west) -- node[arrlbl, above, sloped]{HTTPS/REST} (ctrl.east);
+
+\node[above=2mm of ui, font=\bfseries\small] {Ứng dụng di động (Flutter)};
+
+\end{tikzpicture}
+\end{document}

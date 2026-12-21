@@ -1,0 +1,32 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+
+\node[actstart] (start) at (0,8.4) {};
+\node[actaction] (a1) at (0,7.3) {Nhập email và mật khẩu};
+\node[actdecision, minimum width=2.6cm, minimum height=1.3cm] (d1) at (0,5.7) {Mật khẩu\\khớp?};
+\node[actaction, fill=red!8] (b1) at (4.0,5.7) {Báo lỗi chung\\(không phân biệt\\sai trường nào)};
+
+\node[actdecision, minimum width=2.6cm, minimum height=1.3cm] (d2) at (0,3.7) {Đã xác thực\\email?};
+\node[actaction] (c1) at (-3.6,3.7) {Chuyển màn hình\\nhập mã OTP};
+\node[actaction] (a2) at (0,1.9) {Cấp JWT (hiệu lực 24 giờ),\\vào Hoạt động hôm nay};
+
+\node[actendring] (endr1) at (-3.6,2.3) {};
+\node[actend, minimum size=4mm] at (-3.6,2.3) {};
+\node[actendring] (endr2) at (0,0.6) {};
+\node[actend, minimum size=4mm] at (0,0.6) {};
+
+\draw[arr] (start) -- (a1);
+\draw[arr] (a1) -- (d1);
+\draw[arr] (d1) -- node[arrlbl, left]{Có} (d2);
+\draw[arr] (d1.east) -- node[arrlbl, above]{Không} (b1.west);
+\draw[arr] (b1.north) -- ++(0,0.8) -| (a1.east);
+
+\draw[arr] (d2.west) -- node[arrlbl, above]{Không} (c1.east);
+\draw[arr] (c1) -- (endr1);
+\draw[arr] (d2) -- node[arrlbl, right]{Có} (a2);
+\draw[arr] (a2) -- (endr2);
+
+\end{tikzpicture}
+\end{document}

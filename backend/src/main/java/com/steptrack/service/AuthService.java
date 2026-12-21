@@ -37,18 +37,25 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final EmailService emailService;
 
-    // Same cooldown-map shape as ConsultantService - keyed by email (not a UUID; a resend
-    // request can arrive for an email whose User row exists but isn't verified yet, which is
-    // the only state this throttle actually needs to cover).
+    // Cùng dạng cooldown-map như ConsultantService - khóa theo email (không phải UUID; một
+    // yêu cầu resend có thể đến với một email mà User đã tồn tại nhưng chưa được xác minh,
+    // đây là trạng thái duy nhất mà cơ chế throttle này cần bao quát).
     private final Map<String, Instant> lastResendAt = new ConcurrentHashMap<>();
 
-    // Self-injected (lazily, to avoid a circular-eager-init error) so
-    // createUserInNewTransaction's @Transactional(REQUIRES_NEW) actually goes
-    // through the Spring proxy - a direct `this.createUserInNewTransaction(...)`
-    // call would bypass the proxy entirely (a well-known Spring AOP limitation)
-    // and silently run in the caller's existing transaction instead. Written out
-    // by hand (no @RequiredArgsConstructor) since Lombok copying @Lazy onto the
-    // generated constructor parameter isn't guaranteed.
+    // Tách riêng khỏi lastResendAt - cooldown của map đó được khóa theo email đang ở giữa
+    // quá trình register và verify-email, hoặc đang đổi email; một yêu cầu password-reset
+    // có thể xảy ra trên một tài khoản đã xác minh đầy đủ, đang ở trạng thái rảnh, đây là
+    // trường hợp đủ khác biệt để không nên dùng chung throttle (tách riêng cũng tránh việc
+    // cooldown của flow này chặn flow kia trên cùng một địa chỉ email).
+    private final Map<String, Instant> lastPasswordResetSentAt = new ConcurrentHashMap<>();
+
+    // Tự inject chính nó (lazy, để tránh lỗi circular-eager-init) để
+    // @Transactional(REQUIRES_NEW) của createUserInNewTransaction thực sự đi
+    // qua Spring proxy - gọi trực tiếp `this.createUserInNewTransaction(...)`
+    // sẽ bỏ qua proxy hoàn toàn (một hạn chế đã biết của Spring AOP) và âm thầm
+    // chạy trong transaction hiện tại của caller thay vì tạo transaction mới.
+    // Viết tay (không dùng @RequiredArgsConstructor) vì Lombok không đảm bảo sẽ
+    // sao chép @Lazy sang tham số constructor được sinh ra.
     private final AuthService self;
 
     public AuthService(
@@ -67,47 +74,44 @@ public class AuthService {
     }
 
     /**
-     * Unlike before email verification existed, this no longer returns a usable session - the
-     * account isn't ready to be logged into until {@link #verifyEmail} succeeds. The caller
-     * (AuthController) responds with {@code requiresVerification: true} and no token.
+     * Khác với trước khi có email verification, hàm này không còn trả về một session dùng
+     * được ngay - tài khoản chưa thể đăng nhập cho đến khi {@link #verifyEmail} thành công.
+     * Caller (AuthController) trả về {@code requiresVerification: true} và không kèm token.
      */
     @Transactional
     public void register(RegisterRequest request) {
-        // Validate passwords match
         if (!request.getPassword().equals(request.getPasswordConfirm())) {
             logger.warn("Registration failed: passwords do not match for {}", request.getEmail());
             throw new IllegalArgumentException("Passwords do not match");
         }
 
-        // Check if email already exists
         if (userRepository.existsByEmail(request.getEmail())) {
             logger.warn("Registration failed: email already exists {}", request.getEmail());
             throw new IllegalArgumentException("Email already registered");
         }
 
-        // Check if username already exists (case-insensitively)
         if (userProfileRepository.existsByUsernameIgnoreCase(request.getUsername())) {
             logger.warn("Registration failed: username already exists {}", request.getUsername());
             throw new IllegalArgumentException("Username already taken");
         }
 
-        // Created and committed in its own, already-closed transaction (see
-        // createUserInNewTransaction) before the user_profiles insert below even
-        // starts - a same-transaction flush() was tried first and did NOT fix this
-        // (confirmed by testing): Hibernate has no JPA-level relationship mapped
-        // between User and UserProfile (they only share an id value, the FK only
-        // exists in the raw DDL, invisible to Hibernate's order_inserts dependency
-        // detection), so its per-entity-type batching can still flush the
-        // user_profiles insert before the users insert within one flush/commit,
-        // violating the FK. A real, separate committed transaction sidesteps that
-        // entirely regardless of batching/ordering behavior.
+        // Được tạo và commit trong một transaction riêng, đã đóng (xem
+        // createUserInNewTransaction) trước cả khi câu lệnh insert user_profiles bên dưới
+        // bắt đầu - đã thử flush() trong cùng transaction trước và KHÔNG giải quyết được vấn
+        // đề này (đã kiểm chứng bằng test thực tế): Hibernate không có quan hệ JPA nào được
+        // map giữa User và UserProfile (chúng chỉ dùng chung giá trị id, FK chỉ tồn tại ở DDL
+        // thô, không được Hibernate nhận diện qua cơ chế order_inserts dependency detection),
+        // nên việc batching theo từng loại entity vẫn có thể flush insert user_profiles trước
+        // insert users trong cùng một lần flush/commit, vi phạm FK. Một transaction thực sự
+        // tách riêng và được commit độc lập sẽ tránh được vấn đề này bất kể hành vi
+        // batching/thứ tự ra sao.
         User user = self.createUserInNewTransaction(request);
 
-        // Unlike every other profile field (filled in later during profile-setup),
-        // username must be captured at registration time, so a starter UserProfile
-        // row is created here instead of relying on ProfileService's lazy-create
-        // fallback - that fallback still exists and still fires for accounts created
-        // before this field existed, and for Google sign-in (see loginWithGoogle).
+        // Khác với mọi field khác của profile (được điền sau trong bước profile-setup),
+        // username phải được lưu ngay lúc đăng ký, nên một UserProfile khởi tạo được tạo ở
+        // đây thay vì dựa vào cơ chế lazy-create dự phòng của ProfileService - cơ chế dự
+        // phòng đó vẫn tồn tại và vẫn kích hoạt cho các tài khoản được tạo trước khi có field
+        // này, và cho đăng nhập Google (xem loginWithGoogle).
         UserProfile profile = UserProfile.builder()
                 .id(user.getId())
                 .username(request.getUsername())
@@ -123,10 +127,10 @@ public class AuthService {
     }
 
     /**
-     * Generates a fresh code, persists it with a new expiry, and emails it to [targetEmail] -
-     * not always {@code user.getEmail()}: email-change confirmation (see {@link
-     * #requestEmailChange}) sends it to the pending new address instead, while the code itself
-     * still lives on the same row.
+     * Sinh một mã mới, lưu lại kèm thời hạn mới, và gửi email đến [targetEmail] - không phải
+     * lúc nào cũng là {@code user.getEmail()}: xác nhận đổi email (xem {@link
+     * #requestEmailChange}) sẽ gửi đến địa chỉ mới đang chờ xác nhận, trong khi mã vẫn được
+     * lưu trên cùng một bản ghi.
      */
     private void issueAndSendVerificationCode(User user, String targetEmail) {
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -136,7 +140,7 @@ public class AuthService {
         emailService.sendVerificationCode(targetEmail, code);
     }
 
-    /** Throws if [user]'s stored code doesn't match [code] or has expired. */
+    /** Ném lỗi nếu mã đã lưu của [user] không khớp [code] hoặc đã hết hạn. */
     private void validateVerificationCode(User user, String code) {
         if (user.getVerificationCode() == null || !user.getVerificationCode().equals(code)) {
             throw new IllegalArgumentException("Incorrect verification code");
@@ -148,11 +152,10 @@ public class AuthService {
     }
 
     /**
-     * Runs in its own, independently-committed transaction - see the comment at
-     * this method's call site in {@link #register} for why. Must be called via
-     * {@code self.createUserInNewTransaction(...)}, never {@code this.}, or the
-     * {@code REQUIRES_NEW} propagation silently does nothing (self-invocation
-     * bypasses the Spring proxy that implements it).
+     * Chạy trong một transaction riêng, được commit độc lập. Phải được gọi qua
+     * {@code self.createUserInNewTransaction(...)}, không bao giờ qua {@code this.},
+     * nếu không propagation {@code REQUIRES_NEW} sẽ âm thầm không có tác dụng (tự gọi
+     * chính mình bỏ qua Spring proxy vốn là nơi hiện thực propagation này).
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public User createUserInNewTransaction(RegisterRequest request) {
@@ -160,8 +163,9 @@ public class AuthService {
                 .id(UUID.randomUUID())
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                // Overrides the entity's fail-open default (see User.emailVerified's doc) -
-                // this is the one path that actually needs the false-until-proven state.
+                // Ghi đè giá trị mặc định fail-open của entity (xem Javadoc của
+                // User.emailVerified) - đây là nhánh duy nhất thực sự cần trạng thái
+                // false-cho-đến-khi-được-xác-minh.
                 .emailVerified(false)
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
@@ -196,8 +200,8 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (Boolean.TRUE.equals(user.getEmailVerified())) {
-            // Already verified (e.g. a stale/reused tab) - completing login again here, rather
-            // than erroring, is harmless and matches what the user is actually trying to do.
+            // Đã xác minh rồi (ví dụ: tab cũ/dùng lại) - hoàn tất đăng nhập lại ở đây thay vì
+            // báo lỗi là vô hại và đúng với ý định thực sự của người dùng.
             return jwtProvider.generateToken(email);
         }
         validateVerificationCode(user, code);
@@ -230,10 +234,11 @@ public class AuthService {
     }
 
     /**
-     * Starts an email change for the signed-in user at [currentEmail]: verifies
-     * [currentPassword] (a hijacked session must not be able to silently take over the
-     * account's identity), rejects a no-op or already-taken [newEmail], then sends an OTP to
-     * [newEmail] - the change only takes effect once {@link #confirmEmailChange} succeeds.
+     * Bắt đầu quá trình đổi email cho user đang đăng nhập tại [currentEmail]: xác minh
+     * [currentPassword] (một session bị chiếm quyền không được phép âm thầm chiếm luôn danh
+     * tính tài khoản), từ chối [newEmail] trùng với email hiện tại hoặc đã được dùng, sau đó
+     * gửi OTP đến [newEmail] - việc đổi email chỉ có hiệu lực khi {@link #confirmEmailChange}
+     * thành công.
      */
     @Transactional
     public void requestEmailChange(String currentEmail, String currentPassword, String newEmail) {
@@ -257,10 +262,10 @@ public class AuthService {
     }
 
     /**
-     * Completes an email change started by {@link #requestEmailChange}: on success, [User]'s
-     * {@code email} becomes the previously-pending address, and - since the JWT subject is the
-     * email itself (see {@code JwtProvider}) - a fresh token is returned for the caller to swap
-     * in, the same way {@link #verifyEmail} already does for the registration flow.
+     * Hoàn tất việc đổi email đã bắt đầu bởi {@link #requestEmailChange}: khi thành công,
+     * {@code email} của [User] trở thành địa chỉ đang chờ trước đó, và - vì subject của JWT
+     * chính là email (xem {@code JwtProvider}) - một token mới được trả về để caller thay
+     * thế token cũ, giống như {@link #verifyEmail} đã làm cho luồng đăng ký.
      */
     @Transactional
     public String confirmEmailChange(String currentEmail, String code) {
@@ -272,8 +277,8 @@ public class AuthService {
             throw new IllegalArgumentException("No pending email change");
         }
         validateVerificationCode(user, code);
-        // Re-checked here too: closes the race where a second account targeted the same new
-        // address after this one's request but confirms first.
+        // Kiểm tra lại lần nữa ở đây: đóng khe hở race condition khi một tài khoản khác nhắm
+        // đến cùng địa chỉ mới sau yêu cầu này nhưng lại xác nhận trước.
         if (userRepository.existsByEmailIgnoreCase(pendingEmail)) {
             throw new IllegalArgumentException("Email already in use");
         }
@@ -287,8 +292,8 @@ public class AuthService {
         try {
             emailService.sendEmailChangedNotice(currentEmail, pendingEmail);
         } catch (Exception e) {
-            // Best-effort - the email change itself already succeeded and committed above, so
-            // a failed notice-send must never undo it.
+            // Best-effort - việc đổi email đã thành công và được commit ở trên rồi, nên gửi
+            // thông báo thất bại không bao giờ được phép hoàn tác việc đó.
             logger.warn("Failed to send email-changed notice to {}: {}", currentEmail, e.getMessage());
         }
 
@@ -314,16 +319,68 @@ public class AuthService {
         logger.info("Email change code resent for: {}", currentEmail);
     }
 
+    /**
+     * Gửi OTP đặt lại mật khẩu đến [email] nếu (và chỉ nếu) tồn tại tài khoản cho email đó và
+     * tài khoản chưa đang trong thời gian cooldown resend - dù trường hợp nào thì hàm này
+     * cũng trả về lặng lẽ (không ném exception), để
+     * {@link com.steptrack.controller.AuthController#forgotPassword} luôn có thể trả về cùng
+     * một thông điệp chung chung, thay vì để caller dò được email nào đã đăng ký hay đang bị
+     * rate-limit.
+     */
+    @Transactional
+    public void requestPasswordReset(String email) {
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            return;
+        }
+
+        Instant last = lastPasswordResetSentAt.get(email);
+        if (last != null && last.plusSeconds(RESEND_COOLDOWN_SECONDS).isAfter(Instant.now())) {
+            return;
+        }
+
+        String code = String.format("%06d", RANDOM.nextInt(1_000_000));
+        user.setVerificationCode(code);
+        user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(VERIFICATION_CODE_TTL_MINUTES));
+        userRepository.save(user);
+        emailService.sendPasswordResetCode(email, code);
+        lastPasswordResetSentAt.put(email, Instant.now());
+        logger.info("Password reset code sent to: {}", email);
+    }
+
+    /**
+     * Hoàn tất việc đặt lại mật khẩu đã bắt đầu bởi {@link #requestPasswordReset}: khi thành
+     * công, cấp một JWT mới giống như {@link #verifyEmail} đã làm, để caller được đăng nhập
+     * luôn với mật khẩu mới thay vì phải đăng nhập lại ngay sau khi vừa đặt mật khẩu.
+     */
+    @Transactional
+    public String resetPassword(String email, String code, String newPassword, String newPasswordConfirm) {
+        if (!newPassword.equals(newPasswordConfirm)) {
+            throw new IllegalArgumentException("Passwords do not match");
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        validateVerificationCode(user, code);
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setVerificationCode(null);
+        user.setVerificationCodeExpiresAt(null);
+        userRepository.save(user);
+
+        logger.info("Password reset for: {}", email);
+        return jwtProvider.generateToken(email);
+    }
+
     public String loginWithGoogle(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseGet(() -> {
-                    // Create new user if doesn't exist
                     logger.info("Creating new user from Google OAuth: {}", email);
                     User newUser = User.builder()
                             .id(UUID.randomUUID())
                             .email(email)
-                            .passwordHash("") // Google auth doesn't use password
-                            // Google already verified this address - no OTP step needed here.
+                            .passwordHash("") // Đăng nhập qua Google không dùng mật khẩu
+                            // Google đã xác minh địa chỉ này rồi - không cần bước OTP ở đây.
                             .emailVerified(true)
                             .createdAt(LocalDateTime.now())
                             .updatedAt(LocalDateTime.now())

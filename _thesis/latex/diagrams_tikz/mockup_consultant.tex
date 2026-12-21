@@ -1,0 +1,29 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+\phoneframe{6}{11}
+
+\node[font=\bfseries\small] at (3,10.3) {Tư vấn sức khỏe AI};
+\draw[black!40] (0.3,10.0) -- (5.7,10.0);
+
+\node[circle, draw=black!50, fill=blue!10, minimum size=1.1cm, font=\scriptsize] at (1.1,8.9) {AI};
+\node[wfcard, minimum width=4.0cm, minimum height=2.6cm, align=left, font=\scriptsize, text width=3.7cm, anchor=west] at (1.75,8.5)
+  {Dựa trên 14 ngày gần nhất, bạn duy trì trung bình 7.200 bước/ngày. Hôm nay bạn mới đạt 40\% mục tiêu — thử đi bộ thêm 15 phút sau bữa tối nhé.};
+
+\node[font=\tiny, black!50] at (3,6.6) {Cập nhật lúc 20:15 hôm nay};
+
+\node[wfbtn, minimum width=4.4cm, minimum height=0.7cm] (btn) at (3,5.4) {Làm mới tư vấn};
+\node[font=\tiny, black!50] at (3,4.8) {Có thể gọi lại sau 30 giây};
+
+\node[wfcard, minimum width=5.4cm, minimum height=2.3cm, align=left, font=\scriptsize, text width=5cm] at (3,3.0)
+  {\textbf{Gợi ý nhanh}\\- Uống đủ nước trong ngày\\- Đi bộ thêm vào buổi tối\\- Ngủ đủ 7-8 tiếng};
+
+\draw[wfnav, fill=gray!6] (0,0) rectangle (6,0.85);
+\node[font=\tiny] at (0.9,0.42) {Trang chủ};
+\node[font=\tiny] at (2.5,0.42) {Bạn bè};
+\node[font=\tiny, font=\bfseries] at (3.9,0.42) {Tư vấn};
+\node[font=\tiny] at (5.2,0.42) {Cài đặt};
+
+\end{tikzpicture}
+\end{document}

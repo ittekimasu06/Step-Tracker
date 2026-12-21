@@ -42,8 +42,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       password: _passwordController.text,
     );
     if (success && mounted) {
-      // A true return now means "code sent", not "logged in" - see
-      // AuthProvider.signUpWithEmail's doc.
+      // Trả về true giờ nghĩa là "đã gửi code", không phải "đã đăng nhập" - xem
+      // doc của AuthProvider.signUpWithEmail.
       context.go(AppRoutes.verifyEmailScreen);
     }
   }
@@ -52,9 +52,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final auth = context.read<AuthProvider>();
     final success = await auth.signInWithGoogle();
     if (success && mounted) {
-      // auth.profileCompleted is already settled by the time signInWithGoogle
-      // returns (see AuthProvider) - no async gap here for the router's own
-      // redirect to race ahead of and unmount this screen before this runs.
+      // auth.profileCompleted đã có giá trị ổn định ngay khi signInWithGoogle
+      // trả về (xem AuthProvider) - không có khoảng hở async nào ở đây để
+      // redirect của router chạy trước và unmount màn hình này trước khi
+      // đoạn này chạy xong.
       context.go(
         auth.profileCompleted
             ? AppRoutes.activityDashboardScreen

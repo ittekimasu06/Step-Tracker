@@ -10,9 +10,9 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * One row per user per calendar day, holding that day's step count. The client always
- * sends its own authoritative total for "today" (in its own local timezone) - the server
- * does not try to reconcile timezones or accumulate deltas.
+ * Mỗi hàng ứng với một user trong một ngày, lưu tổng số bước của ngày đó. Client luôn
+ * gửi lên tổng số liệu chính xác cho "hôm nay" (theo timezone riêng của client) - server
+ * không cố gắng đối chiếu timezone hay cộng dồn delta.
  */
 @Entity
 @Table(name = "daily_steps", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "step_date"}))

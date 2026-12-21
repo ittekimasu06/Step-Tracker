@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import java.util.UUID;
 
-/** Same error-handling shape as {@link FriendController} - see its doc for why. */
 @RestController
 @RequestMapping("/posts")
 @RequiredArgsConstructor

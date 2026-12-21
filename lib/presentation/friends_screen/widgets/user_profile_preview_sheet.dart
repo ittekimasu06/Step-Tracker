@@ -4,9 +4,9 @@ import '../../../theme/app_theme.dart';
 import '../../../widgets/avatar_circle.dart';
 import 'friend_status_action.dart';
 
-/// Shown via `showModalBottomSheet` when tapping a user in the Connect tab's discover row -
-/// avatar, full name, @username, and the same friend-action button `friends_screen.dart`'s
-/// search results use (see [FriendStatusAction]).
+/// Được hiển thị qua `showModalBottomSheet` khi chạm vào một user trong hàng discover của tab
+/// Connect - gồm avatar, tên đầy đủ, @username, và cùng một nút friend-action mà kết quả tìm
+/// kiếm của `friends_screen.dart` sử dụng (xem [FriendStatusAction]).
 class UserProfilePreviewSheet extends StatelessWidget {
   final Map<String, dynamic> user;
   final VoidCallback onSendRequest;

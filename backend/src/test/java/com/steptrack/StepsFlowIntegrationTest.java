@@ -21,10 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Drives the /steps endpoints through the real servlet container, same approach as
- * {@link AuthFlowIntegrationTest}.
- */
+/** Chạy các endpoint /steps qua servlet container thực. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class StepsFlowIntegrationTest {
@@ -46,9 +43,9 @@ class StepsFlowIntegrationTest {
         return new HttpEntity<>(headers);
     }
 
-    // Registering alone no longer returns a usable token - every caller of this helper wants a
-    // logged-in user, so it also drives the email-verification step (reading the code back from
-    // StubEmailService, same as a real user would read it from their inbox) before returning.
+    // Chỉ đăng ký thôi thì không còn trả về token dùng được nữa - mọi caller của helper này
+    // đều cần một user đã đăng nhập, nên nó cũng thực hiện bước verify email (đọc lại code từ
+    // StubEmailService, giống như người dùng thật đọc nó từ email của họ) trước khi trả về.
     private String registerAndGetToken() {
         String email = uniqueEmail();
         rest.postForEntity("/auth/register",

@@ -15,7 +15,6 @@ class WeeklyMiniStripWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Build 7-day strip ending today
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final days = List.generate(7, (i) => today.subtract(Duration(days: 6 - i)));

@@ -75,8 +75,8 @@ class MetricCardsRowWidget extends StatelessWidget {
     );
   }
 
-  /// Full exact value with thousands separators (e.g. "12,345"), not an
-  /// abbreviated "12.3k" form.
+  /// Giá trị chính xác đầy đủ với dấu phân cách hàng nghìn (ví dụ "12,345"), không
+  /// rút gọn kiểu "12.3k".
   String _formatNumber(int n) {
     final digits = n.toString();
     final buffer = StringBuffer();

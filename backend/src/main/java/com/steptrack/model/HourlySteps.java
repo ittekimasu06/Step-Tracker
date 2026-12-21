@@ -10,10 +10,10 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * One row per user per calendar day per hour-of-day (0-23), holding that hour's step count
- * and active minutes. Only a trailing window of these is kept - see
- * {@link com.steptrack.service.StepService#purgeOldHourlyData()} - the client always sends
- * its own authoritative per-hour totals, same as {@link DailySteps}.
+ * Mỗi hàng ứng với một user, một ngày, một giờ trong ngày (0-23), lưu số bước và số phút
+ * hoạt động của giờ đó. Chỉ giữ lại một khoảng thời gian gần nhất - xem
+ * {@link com.steptrack.service.StepService#purgeOldHourlyData()} - client luôn gửi lên
+ * tổng số liệu chính xác theo từng giờ, tương tự {@link DailySteps}.
  */
 @Entity
 @Table(name = "hourly_steps", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "step_date", "hour_of_day"}))

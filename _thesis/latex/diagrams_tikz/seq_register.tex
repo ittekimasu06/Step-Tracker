@@ -1,0 +1,25 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[yscale=-1]
+\node[actorbox, minimum width=2.8cm] (p0) at (0.00,0) {Người dùng};
+\draw[dashed, black!50] (0.00,0.55) -- (0.00,11.00);
+\node[actorbox, minimum width=2.8cm] (p1) at (3.60,0) {Ứng dụng};
+\draw[dashed, black!50] (3.60,0.55) -- (3.60,11.00);
+\node[actorbox, minimum width=2.8cm] (p2) at (7.20,0) {Máy chủ};
+\draw[dashed, black!50] (7.20,0.55) -- (7.20,11.00);
+\node[actorbox, minimum width=2.8cm] (p3) at (10.80,0) {CSDL};
+\draw[dashed, black!50] (10.80,0.55) -- (10.80,11.00);
+\node[actorbox, minimum width=2.8cm] (p4) at (14.40,0) {Amazon SES};
+\draw[dashed, black!50] (14.40,0.55) -- (14.40,11.00);
+\draw[-{Latex[length=2.2mm]}, thick] (0.00,1.50) -- node[arrlbl, above]{Nhập email, mật khẩu,\\tên người dùng} (3.60,1.50);
+\draw[-{Latex[length=2.2mm]}, thick] (3.60,2.45) -- node[arrlbl, above]{POST /auth/register} (7.20,2.45);
+\draw[-{Latex[length=2.2mm]}, thick] (7.20,3.40) -- node[arrlbl, above]{Kiểm tra email/tên\\đã tồn tại?} (10.80,3.40);
+\draw[dashed, -{Latex[length=2mm]}, black!70] (10.80,4.35) -- node[arrlbl, above]{Chưa tồn tại} (7.20,4.35);
+\draw[thick, -{Latex[length=2.2mm]}] (7.20,5.30) -- (8.50,5.30) -- node[arrlbl, right, text width=3.2cm]{Băm mật khẩu (BCrypt),\\sinh mã OTP} (8.50,5.90) -- (7.20,5.90);
+\draw[-{Latex[length=2.2mm]}, thick] (7.20,7.11) -- node[arrlbl, above]{Lưu tài khoản\\(chưa xác thực)} (10.80,7.11);
+\draw[-{Latex[length=2.2mm]}, thick] (7.20,8.05) -- node[arrlbl, above]{Gửi email chứa mã OTP} (14.40,8.05);
+\draw[dashed, -{Latex[length=2mm]}, black!70] (7.20,9.00) -- node[arrlbl, above]{201 Created} (3.60,9.00);
+\draw[dashed, -{Latex[length=2mm]}, black!70] (3.60,9.95) -- node[arrlbl, above]{Chuyển màn hình nhập OTP} (0.00,9.95);
+\end{tikzpicture}
+\end{document}

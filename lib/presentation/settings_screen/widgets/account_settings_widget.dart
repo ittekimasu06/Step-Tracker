@@ -6,12 +6,12 @@ import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
 import '../../../theme/app_theme.dart';
 
-/// Reads the signed-in user's email from [AuthProvider] rather than self-fetching it (unlike
-/// ProfileSettingsWidget) - this widget lives inside the StatefulShellRoute's IndexedStack, so
-/// it's never disposed/recreated when the user navigates to ChangeEmailScreen and back
-/// (whether via pop or go()); a self-fetch on initState alone would keep showing the address
-/// from whenever this widget first mounted. Watching the provider instead picks up the new
-/// address the moment ChangeEmailScreen's confirm step commits it.
+/// Đọc email của user đã đăng nhập từ [AuthProvider] thay vì tự fetch (khác với
+/// ProfileSettingsWidget) - widget này nằm trong IndexedStack của StatefulShellRoute, nên nó
+/// không bao giờ bị dispose/tạo lại khi user điều hướng sang ChangeEmailScreen rồi quay lại
+/// (dù qua pop hay go()); nếu chỉ tự fetch trong initState thì sẽ luôn hiển thị địa chỉ từ lúc
+/// widget này mount lần đầu. Watch provider thay vào đó giúp cập nhật địa chỉ mới ngay khi bước
+/// xác nhận của ChangeEmailScreen commit nó.
 class AccountSettingsWidget extends StatelessWidget {
   const AccountSettingsWidget({super.key});
 

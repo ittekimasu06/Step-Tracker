@@ -2,7 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Thrown for any failed request, with a message safe to show to the user.
+/// Được ném ra cho mọi request thất bại, kèm một message an toàn để hiển thị
+/// cho người dùng.
 class ApiException implements Exception {
   ApiException(this.message, {this.statusCode});
 
@@ -13,12 +14,13 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Talks to the Spring Boot backend and stores the JWT it issues.
+/// Giao tiếp với backend Spring Boot và lưu trữ JWT mà backend cấp.
 ///
-/// The base URL defaults per platform: 10.0.2.2 is the Android emulator's alias
-/// for the host machine's localhost, which plain "localhost" does not reach from
-/// inside the emulator. Override with --dart-define=API_BASE_URL=... for a real
-/// device, a different port, or a deployed backend.
+/// Base URL mặc định tùy theo platform: 10.0.2.2 là alias của Android
+/// emulator trỏ tới localhost của máy host, điều mà "localhost" thường
+/// không chạm tới được từ bên trong emulator. Ghi đè bằng
+/// --dart-define=API_BASE_URL=... khi chạy trên thiết bị thật, cổng khác,
+/// hoặc một backend đã triển khai.
 class ApiClient {
   ApiClient._() {
     final baseUrl = _configuredBaseUrl.isNotEmpty
@@ -36,9 +38,9 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          // A caller can pin a request to a specific token (see [get]/[put]'s
-          // `token` parameter) rather than whatever is currently signed in -
-          // don't clobber that with the ambient one.
+          // Caller có thể ghim một request vào một token cụ thể (xem tham số
+          // `token` của [get]/[put]) thay vì dùng token đang đăng nhập hiện
+          // tại - không được ghi đè nó bằng token ambient.
           if (!options.headers.containsKey('Authorization')) {
             final token = await getToken();
             if (token != null) {
@@ -77,8 +79,9 @@ class ApiClient {
   final _storage = const FlutterSecureStorage();
   late final Dio _dio;
 
-  /// Invoked whenever a request comes back 401, so listeners (AuthProvider) can
-  /// drop their in-memory auth state to match the now-cleared stored token.
+  /// Được gọi mỗi khi một request trả về 401, để các listener (AuthProvider)
+  /// có thể xóa trạng thái auth trong bộ nhớ của chúng cho khớp với token đã
+  /// lưu vừa bị xóa.
   void Function()? onUnauthorized;
 
   Future<void> saveToken(String token) =>
@@ -88,10 +91,11 @@ class ApiClient {
 
   Future<void> clearToken() => _storage.delete(key: _tokenKey);
 
-  /// [token], if given, pins this request to that exact token instead of
-  /// whatever is currently signed in - see [StepTracker] for why that
-  /// matters: a request built from data collected under one account must
-  /// never be sent under a different account's session.
+  /// [token], nếu được truyền vào, sẽ ghim request này vào đúng token đó
+  /// thay vì token đang đăng nhập hiện tại - xem [StepTracker] để biết tại
+  /// sao điều này quan trọng: một request được xây dựng từ dữ liệu thu thập
+  /// dưới một tài khoản không bao giờ được gửi dưới session của một tài
+  /// khoản khác.
   Future<Map<String, dynamic>> get(String path, {String? token}) async {
     final response = await _send(
       () => _dio.get<Map<String, dynamic>>(path, options: _optionsFor(token)),

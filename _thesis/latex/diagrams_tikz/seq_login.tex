@@ -1,0 +1,21 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[yscale=-1]
+\node[actorbox, minimum width=2.8cm] (p0) at (0.00,0) {Người dùng};
+\draw[dashed, black!50] (0.00,0.55) -- (0.00,9.11);
+\node[actorbox, minimum width=2.8cm] (p1) at (3.60,0) {Ứng dụng};
+\draw[dashed, black!50] (3.60,0.55) -- (3.60,9.11);
+\node[actorbox, minimum width=2.8cm] (p2) at (7.20,0) {Máy chủ};
+\draw[dashed, black!50] (7.20,0.55) -- (7.20,9.11);
+\node[actorbox, minimum width=2.8cm] (p3) at (10.80,0) {CSDL};
+\draw[dashed, black!50] (10.80,0.55) -- (10.80,9.11);
+\draw[-{Latex[length=2.2mm]}, thick] (0.00,1.50) -- node[arrlbl, above]{Nhập email và mật khẩu} (3.60,1.50);
+\draw[-{Latex[length=2.2mm]}, thick] (3.60,2.45) -- node[arrlbl, above]{POST /auth/login} (7.20,2.45);
+\draw[-{Latex[length=2.2mm]}, thick] (7.20,3.40) -- node[arrlbl, above]{Lấy tài khoản theo email} (10.80,3.40);
+\draw[dashed, -{Latex[length=2mm]}, black!70] (10.80,4.35) -- node[arrlbl, above]{Trả bản ghi tài khoản} (7.20,4.35);
+\draw[thick, -{Latex[length=2.2mm]}] (7.20,5.30) -- (8.50,5.30) -- node[arrlbl, right, text width=3.2cm]{So khớp mật khẩu\\đã băm (BCrypt)} (8.50,5.90) -- (7.20,5.90);
+\draw[dashed, -{Latex[length=2mm]}, black!70] (7.20,7.11) -- node[arrlbl, above]{200 OK + JWT\\(hiệu lực 24 giờ)} (3.60,7.11);
+\draw[dashed, -{Latex[length=2mm]}, black!70] (3.60,8.05) -- node[arrlbl, above]{Vào màn hình Hoạt động hôm nay} (0.00,8.05);
+\end{tikzpicture}
+\end{document}

@@ -15,10 +15,10 @@ class AuthService {
 
   Future<bool> get isSignedIn async => await _api.getToken() != null;
 
-  /// Reads the stored token, if any, and reports whether it looks usable
-  /// (present and not past its expiry). This is a local, offline check only -
-  /// it does not confirm the account still exists or the signature is intact;
-  /// the first authenticated request that comes back 401 clears the token via
+  /// Đọc token đã lưu, nếu có, và báo cáo xem token đó có vẻ còn dùng được
+  /// không (tồn tại và chưa quá hạn). Đây chỉ là kiểm tra cục bộ, offline -
+  /// không xác nhận tài khoản còn tồn tại hay chữ ký còn nguyên vẹn; request
+  /// có xác thực đầu tiên trả về 401 sẽ xóa token qua
   /// [ApiClient.onUnauthorized].
   Future<bool> hasValidStoredSession() async {
     final token = await _api.getToken();
@@ -30,9 +30,9 @@ class AuthService {
     return true;
   }
 
-  /// Does *not* sign the user in - the account isn't usable until [verifyEmail]
-  /// succeeds (the backend no longer returns a token here at all), unlike
-  /// every other method on this class.
+  /// *Không* đăng nhập cho người dùng - tài khoản chưa dùng được cho tới khi
+  /// [verifyEmail] thành công (backend hoàn toàn không trả về token ở bước
+  /// này nữa), khác với mọi method khác trong class này.
   Future<void> registerWithEmail({
     required String email,
     required String username,
@@ -63,6 +63,35 @@ class AuthService {
     await _api.post('/auth/resend-verification', data: {'email': email});
   }
 
+  /// Luôn thành công từ góc nhìn của caller - backend trả về cùng một
+  /// message chung chung bất kể [email] có phải tài khoản đã đăng ký hay
+  /// không, nên hàm này không bao giờ ném lỗi "not found" (xem
+  /// AuthController.forgotPassword).
+  Future<void> requestPasswordReset(String email) async {
+    await _api.post('/auth/forgot-password', data: {'email': email});
+  }
+
+  /// Khi thành công, đăng nhập ngay cho caller bằng mật khẩu mới - giống
+  /// [verifyEmail], không cần bước đăng nhập riêng sau đó.
+  Future<String> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    final data = await _api.post(
+      '/auth/reset-password',
+      data: {
+        'email': email,
+        'code': code,
+        'newPassword': newPassword,
+        'newPasswordConfirm': newPassword,
+      },
+    );
+    final token = data['token'] as String;
+    await _api.saveToken(token);
+    return token;
+  }
+
   Future<void> requestEmailChange({
     required String currentPassword,
     required String newEmail,
@@ -73,8 +102,9 @@ class AuthService {
     );
   }
 
-  /// On success, swaps in the freshly returned token - the old one's subject (the old email)
-  /// stops authenticating anything the moment the change commits server-side.
+  /// Khi thành công, thay vào token vừa được trả về - subject của token cũ
+  /// (email cũ) ngừng xác thực được bất cứ thứ gì ngay khi thay đổi được
+  /// commit ở phía server.
   Future<String> confirmEmailChange(String code) async {
     final data = await _api.post('/profile/email/confirm', data: {'code': code});
     final token = data['token'] as String;
@@ -99,10 +129,10 @@ class AuthService {
     return token;
   }
 
-  /// Signs in with Google on Android/iOS. Not available on web - see
-  /// [GoogleSignIn.supportsAuthenticate], which the web plugin always reports
-  /// false because Google's web SDK requires its own rendered button rather
-  /// than a programmatic call.
+  /// Đăng nhập bằng Google trên Android/iOS. Không khả dụng trên web - xem
+  /// [GoogleSignIn.supportsAuthenticate], luôn trả về false ở plugin web vì
+  /// SDK web của Google yêu cầu nút bấm tự render riêng thay vì gọi bằng
+  /// code.
   Future<String> signInWithGoogle() async {
     final googleSignIn = GoogleSignIn.instance;
     if (!googleSignIn.supportsAuthenticate()) {
@@ -144,7 +174,8 @@ class AuthService {
       try {
         await GoogleSignIn.instance.signOut();
       } catch (_) {
-        // Best-effort - a failed local Google sign-out shouldn't block app sign-out.
+        // Cố gắng tốt nhất có thể - một lần đăng xuất Google cục bộ thất bại
+        // không nên chặn việc đăng xuất khỏi app.
       }
     }
   }
@@ -154,18 +185,18 @@ class AuthService {
     await signOut();
   }
 
-  /// The signed-in user's email (the JWT's `sub` claim), or null if there is
-  /// no stored token.
+  /// Email của người dùng đã đăng nhập (claim `sub` của JWT), hoặc null nếu
+  /// không có token nào được lưu.
   Future<String?> currentUserEmail() async {
     final token = await _api.getToken();
     if (token == null) return null;
     return emailFromToken(token);
   }
 
-  /// Reads the `sub` claim straight out of a specific JWT, without touching
-  /// whatever token is currently stored. Used by [StepTracker], which pins
-  /// itself to one captured token for its whole lifetime rather than the
-  /// ambient (mutable) signed-in session - see its class doc for why.
+  /// Đọc thẳng claim `sub` từ một JWT cụ thể, không đụng tới token đang được
+  /// lưu hiện tại. Được [StepTracker] sử dụng, vì nó tự ghim vào một token đã
+  /// chụp lại cho suốt vòng đời của mình thay vì dùng session đăng nhập
+  /// ambient (có thể thay đổi) - xem doc của class đó để biết lý do.
   String? emailFromToken(String jwt) => _decodePayload(jwt)?['sub'] as String?;
 
   bool _isExpired(String jwt) {

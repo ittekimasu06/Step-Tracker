@@ -49,12 +49,12 @@ public class ProfileController {
     }
 
     /**
-     * Return type is {@code ResponseEntity<?>}, not the usual
-     * {@code ResponseEntity<UserProfileResponse>} - like {@code ConsultantController}/
-     * {@code FriendController}, the 400 here carries a real {@code message} (e.g.
-     * "Username already taken") so the client can show it verbatim instead of a
-     * generic failure - a bare {@code .build()} would silently swallow exactly the
-     * detail a username-collision error needs to be useful.
+     * Kiểu trả về là {@code ResponseEntity<?>}, không phải kiểu thông thường
+     * {@code ResponseEntity<UserProfileResponse>} - giống {@code ConsultantController}/
+     * {@code FriendController}, lỗi 400 ở đây mang theo một {@code message} thực sự
+     * (ví dụ "Username already taken") để client hiển thị nguyên văn thay vì một thông
+     * báo lỗi chung chung - nếu dùng {@code .build()} trống sẽ âm thầm làm mất đúng
+     * chi tiết mà lỗi trùng username cần để có ích.
      */
     @PutMapping
     @PreAuthorize("hasRole('USER')")

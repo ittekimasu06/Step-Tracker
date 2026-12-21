@@ -10,6 +10,7 @@ import '../presentation/auth/register_screen.dart';
 import '../presentation/auth/profile_setup_screen.dart';
 import '../presentation/auth/verify_email_screen.dart';
 import '../presentation/auth/change_email_screen.dart';
+import '../presentation/auth/forgot_password_screen.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/app_scaffold.dart';
 
@@ -18,6 +19,7 @@ class AppRoutes {
   static const String loginScreen = '/login';
   static const String registerScreen = '/register';
   static const String verifyEmailScreen = '/verify-email-screen';
+  static const String forgotPasswordScreen = '/forgot-password-screen';
   static const String changeEmailScreen = '/change-email-screen';
   static const String profileSetupScreen = '/profile-setup';
   static const String activityDashboardScreen = '/activity-dashboard-screen';
@@ -27,9 +29,9 @@ class AppRoutes {
   static const String settingsScreen = '/settings-screen';
 }
 
-/// Builds the app's router against [authProvider]. Call once, after
-/// [AuthProvider.initialize] has completed, so the initial route decision
-/// already reflects any restored session.
+/// Xây dựng router của app dựa trên [authProvider]. Gọi một lần, sau khi
+/// [AuthProvider.initialize] hoàn tất, để quyết định route ban đầu đã phản
+/// ánh đúng session được khôi phục (nếu có).
 GoRouter buildAppRouter(AuthProvider authProvider) {
   return GoRouter(
     initialLocation: AppRoutes.loginScreen,
@@ -39,7 +41,8 @@ GoRouter buildAppRouter(AuthProvider authProvider) {
       final isAuthRoute =
           state.matchedLocation == AppRoutes.loginScreen ||
           state.matchedLocation == AppRoutes.registerScreen ||
-          state.matchedLocation == AppRoutes.verifyEmailScreen;
+          state.matchedLocation == AppRoutes.verifyEmailScreen ||
+          state.matchedLocation == AppRoutes.forgotPasswordScreen;
 
       if (!isAuthenticated && !isAuthRoute) {
         return AppRoutes.loginScreen;
@@ -63,6 +66,10 @@ GoRouter buildAppRouter(AuthProvider authProvider) {
       GoRoute(
         path: AppRoutes.verifyEmailScreen,
         builder: (context, state) => const VerifyEmailScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPasswordScreen,
+        builder: (context, state) => const ForgotPasswordScreen(),
       ),
       GoRoute(
         path: AppRoutes.profileSetupScreen,

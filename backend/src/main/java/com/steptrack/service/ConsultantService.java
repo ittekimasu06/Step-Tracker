@@ -23,11 +23,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Builds a one-shot fitness/wellness advice summary from a user's real profile and recent
- * step history, via {@link ConsultantAiClient}. Deliberately not wrapped in a single
- * {@code @Transactional} - the DB reads below are each their own short-lived transaction
- * (no lazy associations to keep open), so a connection isn't held from the pool for the
- * whole duration of the external Gemini call.
+ * Tạo ra một bản tóm tắt lời khuyên sức khỏe/thể chất một lần (one-shot) dựa trên profile
+ * thực tế của người dùng và lịch sử bước đi gần đây, thông qua {@link ConsultantAiClient}.
+ * Cố ý không bọc trong một {@code @Transactional} duy nhất - mỗi lượt đọc DB bên dưới là
+ * một transaction ngắn, độc lập (không có association lazy nào cần giữ mở), để không giữ
+ * một connection trong pool suốt toàn bộ thời gian gọi Gemini bên ngoài.
  */
 @Service
 @RequiredArgsConstructor
@@ -121,9 +121,10 @@ public class ConsultantService {
     }
 
     /**
-     * @return the signed-in user's email, or null if nobody is signed in. Anonymous
-     *         authentication counts as signed out - {@code isAuthenticated()} is true for
-     *         an {@link AnonymousAuthenticationToken}, whose name is "anonymousUser".
+     * @return email của user đang đăng nhập, hoặc null nếu không ai đăng nhập. Xác thực ẩn
+     *         danh (anonymous) được tính là chưa đăng nhập - {@code isAuthenticated()} vẫn
+     *         trả về true đối với một {@link AnonymousAuthenticationToken}, có tên là
+     *         "anonymousUser".
      */
     public String getCurrentUserEmail() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

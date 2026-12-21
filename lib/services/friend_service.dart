@@ -7,16 +7,17 @@ class FriendService {
 
   final _api = ApiClient.instance;
 
-  /// Searches other users by full name. Rethrows [ApiException] (e.g. the
-  /// server's "at least 3 characters" rejection) instead of swallowing it,
-  /// since the caller (search UI) wants to show that message verbatim.
+  /// Tìm kiếm user khác theo họ tên đầy đủ. Rethrow [ApiException] (ví dụ
+  /// lỗi "at least 3 characters" từ server) thay vì nuốt lỗi, vì caller
+  /// (search UI) muốn hiển thị nguyên văn message đó.
   Future<List<Map<String, dynamic>>> search(String query) async {
     final data = await _api.get('/friends/search?query=${Uri.encodeQueryComponent(query)}');
     return List<Map<String, dynamic>>.from(data['results'] as List? ?? const []);
   }
 
-  /// Connect tab's "Connect with other people" row - a no-query browse list of other users,
-  /// same response shape as [search] (now carrying `username`/`avatarId` too).
+  /// Dòng "Connect with other people" trên Connect tab - một danh sách duyệt user
+  /// khác không cần query, cùng shape response với [search] (nay có thêm
+  /// `username`/`avatarId`).
   Future<List<Map<String, dynamic>>> discover() async {
     final data = await _api.get('/friends/discover');
     return List<Map<String, dynamic>>.from(data['results'] as List? ?? const []);
@@ -57,7 +58,7 @@ class FriendService {
     await _api.delete('/friends/$friendUserId');
   }
 
-  /// [period] is one of 'day', 'week', 'month'.
+  /// [period] là một trong 'day', 'week', 'month'.
   Future<List<Map<String, dynamic>>> getLeaderboard(String period) async {
     final data = await _api.get('/friends/leaderboard?period=$period');
     return List<Map<String, dynamic>>.from(data['entries'] as List? ?? const []);

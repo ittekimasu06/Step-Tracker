@@ -1,13 +1,19 @@
 package com.steptrack.service;
 
 /**
- * Wraps whatever actually sends the verification-code email. Same reasoning as {@link
- * ConsultantAiClient} - a real, external side effect behind an interface so the test suite can
- * swap in a stub instead of emailing real addresses from {@code mvn verify}.
+ * Bọc bất kỳ cơ chế nào thực sự gửi email chứa mã xác minh. Cùng lý do như {@link
+ * ConsultantAiClient} - một side effect thực sự, hướng ra bên ngoài được đặt sau một
+ * interface để test suite có thể thay bằng stub thay vì gửi email thật khi chạy
+ * {@code mvn verify}.
  */
 public interface EmailService {
     void sendVerificationCode(String toEmail, String code);
 
-    /** Best-effort notice sent to the OLD address once an email change completes. */
+    /** Thông báo best-effort gửi đến địa chỉ CŨ sau khi việc đổi email hoàn tất. */
     void sendEmailChangedNotice(String toOldEmail, String newEmail);
+
+    /** Gửi cho người dùng đã yêu cầu đặt lại mật khẩu - dùng dòng subject khác với
+     * {@link #sendVerificationCode} để email không bị hiểu nhầm thành lời nhắc xác minh
+     * tài khoản trong khi thực chất là về việc đặt lại mật khẩu đã quên. */
+    void sendPasswordResetCode(String toEmail, String code);
 }

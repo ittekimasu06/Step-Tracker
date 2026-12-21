@@ -1,0 +1,67 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[x=0.09cm, y=1cm]
+
+% ================= Panel A: fixed calendar minute =================
+\node[font=\bfseries\small, anchor=west] at (0,9.4) {A. Gộp theo phút lịch cố định};
+
+% axis
+\draw[black!70, thick] (0,7.6) -- (120,7.6);
+\foreach \t/\lbl in {0/0s, 60/60s, 120/120s} {
+  \draw[black!70] (\t,7.5) -- (\t,7.7);
+  \node[font=\scriptsize, below] at (\t,7.5) {\lbl};
+}
+
+% two calendar-minute buckets
+\fill[blue!6] (0,7.6) rectangle (60,8.6);
+\fill[green!8] (60,7.6) rectangle (120,8.6);
+\draw[black!40] (0,7.6) rectangle (60,8.6);
+\draw[black!40] (60,7.6) rectangle (120,8.6);
+\node[font=\scriptsize] at (30,8.95) {Phút lịch 1 (0 - 60s)};
+\node[font=\scriptsize] at (90,8.95) {Phút lịch 2 (60 - 120s)};
+
+% boundary line
+\draw[red!60!black, thick, dashed] (60,7.3) -- (60,8.8);
+\node[font=\scriptsize, red!60!black] at (60,9.05) {ranh giới phút};
+
+% continuous walking burst (50s-70s), split visually by the boundary
+\fill[orange!35] (50,7.75) rectangle (70,8.45);
+\draw[orange!70!black] (50,7.75) rectangle (70,8.45);
+\node[font=\scriptsize] at (60,8.1) {đợt đi bộ liên tục};
+
+% per-bucket results
+\node[box, fill=red!8, minimum width=2.6cm, minimum height=0.9cm, font=\scriptsize] (ra1) at (30,6.3) {Phút 1: 8 bước\\Không đạt ngưỡng};
+\node[box, fill=red!8, minimum width=2.6cm, minimum height=0.9cm, font=\scriptsize] (ra2) at (90,6.3) {Phút 2: 9 bước\\Không đạt ngưỡng};
+\draw[arr] (25,7.6) -- (ra1.north);
+\draw[arr] (65,7.6) -- (ra2.north);
+
+\node[font=\scriptsize, align=center, text width=9.5cm] at (60,5.2) {Đợt đi bộ 18 bước bị tách làm đôi bởi ranh giới phút lịch; mỗi nửa không đủ ngưỡng tối thiểu, nên cả phút đều bị tính là \textbf{không hoạt động}, dù vận động là liên tục.};
+
+% ================= Panel B: sliding window =================
+\node[font=\bfseries\small, anchor=west] at (0,3.9) {B. Cửa sổ trượt 30 giây};
+
+\draw[black!70, thick] (0,2.1) -- (120,2.1);
+\foreach \t/\lbl in {0/0s, 60/60s, 120/120s} {
+  \draw[black!70] (\t,2.0) -- (\t,2.2);
+  \node[font=\scriptsize, below] at (\t,2.0) {\lbl};
+}
+
+% same continuous burst, no artificial split
+\fill[orange!35] (50,2.25) rectangle (70,2.95);
+\draw[orange!70!black] (50,2.25) rectangle (70,2.95);
+\node[font=\scriptsize] at (60,2.6) {đợt đi bộ liên tục};
+
+% sliding window fully covering the burst with margin
+\fill[blue!15, fill opacity=0.5] (45,1.9) rectangle (75,3.3);
+\draw[blue!60!black, thick] (45,1.9) rectangle (75,3.3);
+\node[font=\scriptsize, blue!60!black, above] at (60,3.3) {cửa sổ trượt [45s, 75s)};
+\draw[arr, blue!60!black] (42,2.6) -- (33,2.6);
+\draw[arr, blue!60!black] (78,2.6) -- (87,2.6);
+\node[font=\scriptsize, blue!60!black] at (60,1.55) {cửa sổ di chuyển liên tục theo thời gian thực};
+
+\node[box, fill=green!10, minimum width=4.2cm, minimum height=0.9cm, font=\scriptsize] (rb) at (60,0.5) {Tổng trong cửa sổ: 18 bước\\Đạt ngưỡng → tính là đang hoạt động};
+\draw[arr] (60,1.9) -- (rb.north);
+
+\end{tikzpicture}
+\end{document}

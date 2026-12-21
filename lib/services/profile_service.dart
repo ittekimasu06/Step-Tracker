@@ -8,9 +8,9 @@ class UserProfile {
   final String? username;
   final String fullName;
   final String? description;
-  // Null or 'default' both mean the initials-gradient avatar - see the
-  // backend's UserProfile.avatarId doc for why 'default' exists as an
-  // explicit sentinel distinct from null.
+  // Null hoặc 'default' đều có nghĩa là avatar dạng gradient-chữ cái đầu -
+  // xem doc của UserProfile.avatarId ở backend để biết lý do 'default' tồn
+  // tại như một sentinel tường minh, khác với null.
   final String? avatarId;
   final int? age;
   final double? weightKg;
@@ -115,19 +115,17 @@ class ProfileService {
   final _api = ApiClient.instance;
   final _updatesController = StreamController<UserProfile>.broadcast();
 
-  /// Emits whenever [saveProfile] succeeds, so screens that cache a profile
-  /// (e.g. the dashboard, for goals) can stay in sync with ones that edit it
-  /// (e.g. Settings) without needing to re-fetch on every visit. Necessary
-  /// because `StatefulShellRoute.indexedStack` keeps every tab's State alive
-  /// across tab switches - a one-time fetch in `initState` never runs again
-  /// just from navigating back to that tab, so it would otherwise show a
-  /// stale profile until the app is fully restarted.
+  /// Phát sự kiện mỗi khi [saveProfile] thành công, để các screen cache
+  /// profile (ví dụ dashboard, cho goals) có thể đồng bộ với screen chỉnh sửa
+  /// nó (ví dụ Settings) mà không cần fetch lại mỗi lần vào. Cần thiết vì
+  /// `StatefulShellRoute.indexedStack` giữ State của mọi tab sống xuyên suốt
+  /// khi chuyển tab - một lần fetch trong `initState` sẽ không bao giờ chạy
+  /// lại chỉ vì quay lại tab đó, nên nếu không có cơ chế này sẽ hiển thị
+  /// profile cũ cho đến khi app được khởi động lại hoàn toàn.
   Stream<UserProfile> get profileUpdates => _updatesController.stream;
 
-  /// Fetch the current user's profile.
-  ///
-  /// [token], if given, pins this request to that exact account instead of
-  /// whoever is currently signed in - see [StepTracker].
+  /// [token], nếu được truyền, sẽ ghim request này vào đúng tài khoản đó
+  /// thay vì tài khoản đang đăng nhập hiện tại - xem [StepTracker].
   Future<UserProfile?> fetchProfile({String? token}) async {
     try {
       final data = await _api.get('/profile', token: token);
@@ -137,10 +135,10 @@ class ProfileService {
     }
   }
 
-  /// Save or update the user's profile. Rethrows [ApiException] (unlike most
-  /// services here) rather than collapsing to a bool - a username collision
-  /// carries a real, user-relevant message (see [ProfileController]'s
-  /// `message` body on 400) worth showing as-is, not a generic failure.
+  /// Lưu hoặc cập nhật profile của user. Rethrow [ApiException] (khác với
+  /// hầu hết service ở đây) thay vì gộp thành bool - việc trùng username
+  /// mang một message thực sự hữu ích cho user (xem body `message` khi 400
+  /// của [ProfileController]), đáng hiển thị nguyên văn thay vì lỗi chung chung.
   Future<void> saveProfile(UserProfile profile) async {
     await _api.put('/profile', data: profile.toJson());
     if (!_updatesController.isClosed) {
@@ -148,17 +146,16 @@ class ProfileService {
     }
   }
 
-  /// Check if the current user has completed their profile.
   Future<bool> isProfileCompleted() async {
     final profile = await fetchProfile();
     return profile?.profileCompleted ?? false;
   }
 
-  /// Whether a just-signed-in user should be routed straight to the
-  /// dashboard rather than profile-setup. Fails open (returns true, i.e.
-  /// skip profile-setup) if the profile can't be fetched at all - a
-  /// network blip right after sign-in is far less disruptive than wrongly
-  /// bouncing an already-complete returning user back into profile-setup.
+  /// Xác định user vừa đăng nhập có nên được điều hướng thẳng tới dashboard
+  /// thay vì profile-setup hay không. Fail open (trả về true, tức bỏ qua
+  /// profile-setup) nếu không fetch được profile - một trục trặc mạng ngay
+  /// sau khi đăng nhập ít gây khó chịu hơn nhiều so với việc bắt nhầm một
+  /// user cũ đã hoàn tất profile quay lại màn hình profile-setup.
   Future<bool> shouldSkipProfileSetup() async {
     try {
       final data = await _api.get('/profile');

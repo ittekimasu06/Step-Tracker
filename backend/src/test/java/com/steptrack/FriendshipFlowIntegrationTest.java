@@ -24,13 +24,12 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Drives the /friends endpoints through the real servlet container, same approach as
- * {@link ConsultantFlowIntegrationTest}. This feature is the first cross-user data access
- * in the codebase, so the tests focus as much on the *boundary* (a stranger can never see
- * another user's data, an accept/decline can never touch someone else's request) as on the
- * happy path. List endpoints wrap their list in a named field (e.g. {@code {"friends": [...]}})
- * - see {@code FriendListResponse} etc. - matching this codebase's existing convention (see
- * {@code HourlyStepsListResponse}) rather than returning a bare JSON array.
+ * Chạy các endpoint /friends qua servlet container thực. Đây là tính năng truy cập dữ liệu
+ * chéo giữa các user đầu tiên trong codebase, nên các test tập trung vào *ranh giới* (một
+ * người lạ không bao giờ được thấy dữ liệu của user khác, một accept/decline không bao giờ
+ * được đụng vào request của người khác) nhiều như vào happy path. Các endpoint trả về list
+ * đều bọc list đó trong một field có tên (ví dụ {@code {"friends": [...]}}) thay vì trả về
+ * một JSON array trần.
  */
 @SuppressWarnings("unchecked")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -48,8 +47,8 @@ class FriendshipFlowIntegrationTest {
         return "user" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
-    // Registering alone no longer returns a usable token - see StepsFlowIntegrationTest's
-    // identical helper for why this also drives the verify-email step.
+    // Chỉ đăng ký thôi thì không còn trả về token dùng được nữa, nên helper này thực hiện
+    // luôn bước verify-email trước khi trả về token.
     private String registerWithName(String fullName) {
         String email = uniqueEmail();
         rest.postForEntity("/auth/register",
@@ -270,7 +269,7 @@ class FriendshipFlowIntegrationTest {
                 new HttpEntity<>(authHeaders(cToken)), Map.class);
         assertThat(stolen.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 
-        // Confirm it's untouched - still visible to the real sender.
+        // Xác nhận request vẫn còn nguyên - vẫn hiển thị với người gửi thật.
         assertThat(sentRequests(aToken)).hasSize(1);
     }
 
@@ -305,7 +304,7 @@ class FriendshipFlowIntegrationTest {
                 new HttpEntity<>(authHeaders(bToken)), Void.class);
 
         setTodaySteps(aToken, 5000);
-        // B never logs any steps today - must still appear, ranked at 0, not omitted.
+        // B không log bước chân nào hôm nay - vẫn phải xuất hiện, xếp hạng ở mức 0, không bị bỏ sót.
 
         List<Map<String, Object>> board = leaderboard(aToken, "day");
         assertThat(board).hasSize(2);

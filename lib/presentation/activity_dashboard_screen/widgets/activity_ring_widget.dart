@@ -113,7 +113,6 @@ class _TripleRingPainter extends CustomPainter {
     Color color,
     double strokeWidth,
   ) {
-    // Track
     final trackPaint = Paint()
       ..color = color.withAlpha(46)
       ..strokeWidth = strokeWidth
@@ -143,7 +142,6 @@ class _TripleRingPainter extends CustomPainter {
       progressPaint,
     );
 
-    // End cap dot
     if (progress > 0.02) {
       final angle = -math.pi / 2 + 2 * math.pi * progress.clamp(0.0, 1.0);
       final dotOffset = Offset(

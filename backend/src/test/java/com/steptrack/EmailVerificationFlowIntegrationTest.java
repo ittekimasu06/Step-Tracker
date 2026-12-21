@@ -16,10 +16,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Drives the /auth/register, /auth/login, /auth/verify-email and /auth/resend-verification
- * endpoints through the real servlet container, same approach as {@link
- * FriendshipFlowIntegrationTest}. Uses {@link StubEmailService} (active under the "test"
- * profile) instead of sending a real SES email - see that class's Javadoc.
+ * Chạy các endpoint /auth/register, /auth/login, /auth/verify-email và
+ * /auth/resend-verification qua servlet container thực. Dùng {@link StubEmailService} (được
+ * kích hoạt ở profile "test") thay vì gửi email SES thật.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -114,14 +113,14 @@ class EmailVerificationFlowIntegrationTest {
 
         ResponseEntity<AuthResponse> resendResponse = resend(email);
         assertThat(resendResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
-        // Not a hard guarantee the code differs (random 6-digit collision is possible), but the
-        // stub having been invoked again is the real thing under test here.
+        // Không chắc chắn tuyệt đối code sẽ khác (có thể trùng ngẫu nhiên 6 chữ số), nhưng
+        // điều thực sự cần kiểm tra ở đây là stub đã được gọi lại.
         assertThat(StubEmailService.lastCodeFor(email)).isNotNull();
 
         ResponseEntity<AuthResponse> secondResend = resend(email);
         assertThat(secondResend.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 
-        // The most recently issued code (whichever of the two it was) still verifies.
+        // Code được cấp gần nhất (dù là code nào trong hai code) vẫn verify được.
         String latestCode = StubEmailService.lastCodeFor(email);
         ResponseEntity<AuthResponse> verifyResponse = verify(email, latestCode);
         assertThat(verifyResponse.getStatusCode()).isEqualTo(HttpStatus.OK);

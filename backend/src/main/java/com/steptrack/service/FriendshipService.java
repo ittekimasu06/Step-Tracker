@@ -37,12 +37,12 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * The first place in this codebase one authenticated user's request ever reads another
- * user's data. Every cross-user read/write is scoped structurally, inside the repository
- * query itself (see {@link FriendshipRepository}), rather than via a separate "is this
- * mine" guard clause that could be forgotten - a friend's UUID is only ever *derived*
- * from an ACCEPTED {@link Friendship} row naming the caller, never accepted as an
- * unchecked request parameter.
+ * Nơi đầu tiên trong codebase này mà request của một user đã xác thực đọc dữ liệu của
+ * user khác. Mọi thao tác đọc/ghi liên-user đều được giới hạn phạm vi ngay trong cấu trúc
+ * câu query của repository (xem {@link FriendshipRepository}), thay vì qua một guard
+ * clause "is this mine" riêng biệt có thể bị quên - UUID của bạn bè chỉ bao giờ được
+ * *suy ra* từ một bản ghi {@link Friendship} đã ACCEPTED có nhắc đến caller, không bao giờ
+ * được nhận trực tiếp như một tham số request chưa kiểm tra.
  */
 @Service
 @RequiredArgsConstructor
@@ -73,11 +73,12 @@ public class FriendshipService {
     }
 
     /**
-     * The Connect tab's "Connect with other people" row - a simple, no-query browse list so
-     * there's something to discover without already knowing a name to search for. Ordered by
-     * most-recently-created profile; no popularity/activity signal exists yet at this app's
-     * scale, same reasoning as {@code MIN_QUERY_LENGTH}-gated search above for why this is
-     * capped rather than returning the whole user base.
+     * Hàng "Connect with other people" của tab Connect - một danh sách duyệt đơn giản,
+     * không cần query, để có gì đó khám phá được mà không cần biết trước tên để tìm. Sắp
+     * xếp theo profile mới tạo gần đây nhất; ở quy mô hiện tại của app chưa có tín hiệu độ
+     * phổ biến/hoạt động nào để dùng, cùng lý do với việc search bị giới hạn bởi
+     * {@code MIN_QUERY_LENGTH} ở trên về việc tại sao danh sách này bị giới hạn số lượng
+     * thay vì trả về toàn bộ user.
      */
     public UserSearchListResponse discover(String email) {
         UUID selfId = requireUser(email).getId();
@@ -126,8 +127,8 @@ public class FriendshipService {
             if (existing.getStatus() == FriendshipStatus.ACCEPTED) {
                 throw new IllegalArgumentException("Already friends");
             }
-            // The other person already requested us - a mutual request becomes an
-            // instant friendship rather than sitting as two separate PENDING rows.
+            // Người kia đã gửi lời mời cho chúng ta trước rồi - lời mời hai chiều này trở
+            // thành kết bạn ngay lập tức thay vì tồn tại như hai bản ghi PENDING riêng biệt.
             existing.setStatus(FriendshipStatus.ACCEPTED);
             friendshipRepository.save(existing);
             logger.info("Mutual friend request auto-accepted between {} and {}", selfId, targetUserId);
@@ -306,9 +307,10 @@ public class FriendshipService {
     }
 
     /**
-     * @return the signed-in user's email, or null if nobody is signed in. Anonymous
-     *         authentication counts as signed out - {@code isAuthenticated()} is true for
-     *         an {@link AnonymousAuthenticationToken}, whose name is "anonymousUser".
+     * @return email của user đang đăng nhập, hoặc null nếu không ai đăng nhập. Xác thực ẩn
+     *         danh (anonymous) được tính là chưa đăng nhập - {@code isAuthenticated()} vẫn
+     *         trả về true đối với một {@link AnonymousAuthenticationToken}, có tên là
+     *         "anonymousUser".
      */
     public String getCurrentUserEmail() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

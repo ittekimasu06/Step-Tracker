@@ -1,0 +1,41 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+
+\node[actstart] (start) at (0,12.4) {};
+\node[actaction] (a1) at (0,11.3) {Chọn gửi lời mời\\kết bạn tới B};
+\node[actdecision, minimum width=2.9cm, minimum height=1.4cm] (d1) at (0,9.5) {B đã gửi lời mời\\tới mình trước đó?\\(PENDING, B→A)};
+\node[actaction, fill=green!8] (bypass) at (5.4,9.5) {Tự động ghép thành\\bạn bè (chuyển cả hai\\bản ghi sang ACCEPTED)};
+
+\node[actaction] (a2) at (0,7.4) {Tạo bản ghi PENDING\\mới (chiều A→B)};
+\node[actaction] (a3) at (0,6.1) {Chờ B phản hồi\\lời mời};
+\node[actdecision, minimum width=2.7cm, minimum height=1.3cm] (d2) at (0,4.3) {B chấp nhận\\lời mời?};
+\node[actaction, fill=red!8] (c1) at (5.4,4.3) {Cập nhật trạng thái\\DECLINED};
+
+\node[actaction, minimum width=5.6cm, fill=green!8] (merge) at (0,2.2) {Cập nhật trạng thái ACCEPTED\\— hai bên đã là bạn bè};
+
+\node[actendring] (endr1) at (0,0.9) {};
+\node[actend, minimum size=4mm] at (0,0.9) {};
+\node[actendring] (endr2) at (5.4,3.0) {};
+\node[actend, minimum size=4mm] at (5.4,3.0) {};
+
+\draw[arr] (start) -- (a1);
+\draw[arr] (a1) -- (d1);
+\draw[arr] (d1) -- node[arrlbl, left]{Không} (a2);
+\draw[arr] (d1.east) -- node[arrlbl, above]{Có} (bypass.west);
+\draw[arr] (bypass.south) |- (merge.east);
+
+\draw[arr] (a2) -- (a3);
+\draw[arr] (a3) -- (d2);
+\draw[arr] (d2) -- node[arrlbl, left]{Có} (merge);
+\draw[arr] (d2.east) -- node[arrlbl, above]{Không} (c1.west);
+\draw[arr] (c1) -- (endr2);
+
+\draw[arr] (merge) -- (endr1);
+
+\node[note, right=10mm of merge, text width=4.2cm, yshift=-2mm]
+  {Mọi câu truy vấn chấp nhận/từ chối ràng buộc trực tiếp điều kiện người nhận = người gọi; lời mời không thuộc về người gọi bị xử lý như không tồn tại.};
+
+\end{tikzpicture}
+\end{document}

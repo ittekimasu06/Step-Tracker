@@ -68,7 +68,6 @@ public class ProfileService {
                         .createdAt(LocalDateTime.now())
                         .build());
 
-        // Update profile fields
         if (request.getUsername() != null && !request.getUsername().isEmpty()) {
             if (userProfileRepository.existsByUsernameIgnoreCaseAndIdNot(request.getUsername(), user.getId())) {
                 throw new IllegalArgumentException("Username already taken");
@@ -116,7 +115,7 @@ public class ProfileService {
         return mapToResponse(savedProfile, email);
     }
 
-    /** Permanently deletes the signed-in user's profile and account. */
+    /** Xóa vĩnh viễn profile và tài khoản của user đang đăng nhập. */
     @Transactional
     public void deleteAccount(String email) {
         if (email == null || email.isEmpty()) {
@@ -155,9 +154,10 @@ public class ProfileService {
     }
 
     /**
-     * @return the signed-in user's email, or null if nobody is signed in. Anonymous
-     *         authentication counts as signed out - {@code isAuthenticated()} is true for
-     *         an {@link AnonymousAuthenticationToken}, whose name is "anonymousUser".
+     * @return email của user đang đăng nhập, hoặc null nếu không ai đăng nhập. Xác thực ẩn
+     *         danh (anonymous) được tính là chưa đăng nhập - {@code isAuthenticated()} vẫn
+     *         trả về true đối với một {@link AnonymousAuthenticationToken}, có tên là
+     *         "anonymousUser".
      */
     public String getCurrentUserEmail() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

@@ -11,22 +11,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 /**
- * Real Gemini-backed implementation of {@link ConsultantAiClient}, replacing the former
- * Anthropic Claude one. Model is the {@code gemini-flash-lite-latest} alias - same
- * cost-conscious reasoning the previous Claude Haiku 4.5 choice used (this is a one-shot,
- * low-stakes advice summary, not a task that benefits from a frontier model). An alias
- * rather than a pinned dated model name deliberately - confirmed live that
- * {@code gemini-2.5-flash} (this file's first choice) had already been deprecated for new
- * API keys by the time this shipped, returning a 404 telling callers to migrate; Google
- * keeps the {@code -latest} aliases pointed at a currently-supported model, so this avoids
- * needing a manual model-name bump every time the pinned one gets retired.
+ * Triển khai thực tế dựa trên Gemini cho {@link ConsultantAiClient}, thay thế cho triển
+ * khai Anthropic Claude trước đây. Model dùng alias {@code gemini-flash-lite-latest} -
+ * cùng lý do cân nhắc chi phí như lựa chọn Claude Haiku 4.5 trước đó (đây là một bản tóm
+ * tắt lời khuyên one-shot, rủi ro thấp, không phải tác vụ cần đến model frontier). Cố ý
+ * dùng alias thay vì ghim tên model theo ngày cụ thể - đã xác nhận thực tế rằng
+ * {@code gemini-2.5-flash} (lựa chọn đầu tiên của file này) đã bị deprecate với API key
+ * mới vào thời điểm triển khai, trả về lỗi 404 yêu cầu migrate; Google luôn giữ các alias
+ * {@code -latest} trỏ đến một model đang được hỗ trợ, nên cách này tránh được việc phải
+ * tự tay cập nhật tên model mỗi khi model đã ghim bị gỡ bỏ.
  *
- * <p>Talks to the plain Gemini REST API directly (no Google Gen AI SDK dependency) via
- * Spring's {@code RestClient}, already available through {@code spring-boot-starter-web} -
- * one more HTTP client dependency isn't worth it for a single, simple JSON POST.
+ * <p>Gọi trực tiếp Gemini REST API thuần (không phụ thuộc Google Gen AI SDK) qua
+ * {@code RestClient} của Spring, vốn đã có sẵn thông qua {@code spring-boot-starter-web} -
+ * thêm một dependency HTTP client khác là không đáng cho một lệnh POST JSON đơn giản.
  *
- * <p>Excluded from the {@code test} profile - {@code StubConsultantAiClient} (test sources)
- * takes over there, so {@code mvn verify} never calls the real, paid Gemini API.
+ * <p>Bị loại khỏi profile {@code test} - {@code StubConsultantAiClient} (trong test
+ * sources) đảm nhiệm thay ở đó, nên {@code mvn verify} không bao giờ gọi Gemini API thật
+ * và tốn phí.
  */
 @Service
 @Profile("!test")

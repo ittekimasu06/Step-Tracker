@@ -1,8 +1,8 @@
 import 'api_client.dart';
 
-/// Connect tab's progress-sharing posts - mirrors [FriendService]'s exact pattern (singleton,
-/// raw `Map<String, dynamic>` responses, named-key list unwrapping, `ApiException` left to
-/// propagate for callers to catch).
+/// Các post chia sẻ tiến độ trên Connect tab - mô phỏng chính xác pattern của
+/// [FriendService] (singleton, response dạng `Map<String, dynamic>` thô, unwrap
+/// list theo named-key, để `ApiException` propagate cho caller tự bắt).
 class PostService {
   static PostService? _instance;
   static PostService get instance => _instance ??= PostService._();
@@ -10,10 +10,10 @@ class PostService {
 
   final _api = ApiClient.instance;
 
-  /// Shares today's current steps/active minutes/calories (and today's goals) as a frozen
-  /// snapshot - [calorieCount] is the one value the backend can't derive itself (see
-  /// `PostCreateRequest`'s doc on the backend), so it's passed from here using the exact same
-  /// number already live on the dashboard at share time.
+  /// Chia sẻ số bước/phút hoạt động/calo hiện tại của hôm nay (cùng goals của hôm nay)
+  /// dưới dạng một snapshot đóng băng - [calorieCount] là giá trị duy nhất backend
+  /// không tự tính được (xem doc của `PostCreateRequest` ở backend), nên được truyền
+  /// từ đây bằng đúng con số đang hiển thị trên dashboard tại thời điểm share.
   Future<Map<String, dynamic>> createPost({required int calorieCount}) async {
     return _api.post('/posts', data: {'calorieCount': calorieCount});
   }

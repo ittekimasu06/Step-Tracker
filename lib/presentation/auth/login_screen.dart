@@ -36,9 +36,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success && mounted) {
       _routeAfterSignIn(auth);
     } else if (auth.pendingVerificationEmail != null && mounted) {
-      // The password was correct but the account isn't verified yet (HTTP
-      // 403 - see AuthProvider.signInWithEmail) - send them to finish that
-      // instead of leaving them stuck on a generic error.
+      // Mật khẩu đúng nhưng tài khoản chưa được xác minh (HTTP 403 - xem
+      // AuthProvider.signInWithEmail) - chuyển họ đến bước hoàn tất xác minh
+      // thay vì để họ bị kẹt với một lỗi chung chung.
       context.go(AppRoutes.verifyEmailScreen);
     }
   }
@@ -51,13 +51,13 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // auth.profileCompleted is already settled by the time signIn*() returns -
-  // AuthProvider awaits it before flipping isAuthenticated, precisely so
-  // there's no async gap here that the router's own redirect (which reacts
-  // to isAuthenticated via refreshListenable) could race ahead of and
-  // unmount this screen before this call runs. A first-time Google sign-in
-  // creates an account with no profile yet, just like email registration -
-  // this routes it to profile-setup the same way instead of the dashboard.
+  // auth.profileCompleted đã có giá trị ổn định ngay khi signIn*() trả về -
+  // AuthProvider await nó trước khi bật isAuthenticated, chính là để không
+  // có khoảng hở async nào ở đây mà redirect của router (phản ứng với
+  // isAuthenticated qua refreshListenable) có thể chạy trước và unmount
+  // màn hình này trước khi lệnh gọi này chạy xong. Lần đầu đăng nhập bằng
+  // Google sẽ tạo tài khoản chưa có profile, giống như đăng ký bằng email -
+  // nên điều hướng tới profile-setup theo cách tương tự thay vì tới dashboard.
   void _routeAfterSignIn(AuthProvider auth) {
     context.go(
       auth.profileCompleted
@@ -174,6 +174,21 @@ class _LoginScreenState extends State<LoginScreen> {
               if (v.length < 6) return 'Password must be at least 6 characters';
               return null;
             },
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: GestureDetector(
+              onTap: () => context.go(AppRoutes.forgotPasswordScreen),
+              child: Text(
+                'Forgot password?',
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.stepsGreen,
+                ),
+              ),
+            ),
           ),
         ],
       ),

@@ -17,9 +17,10 @@ public interface FriendshipRepository extends JpaRepository<Friendship, UUID> {
     Optional<Friendship> findByRequesterIdAndAddresseeId(UUID requesterId, UUID addresseeId);
 
     /**
-     * Scoped so the addressee cannot be spoofed - only ever finds a PENDING request that
-     * actually belongs to {@code addresseeId}. Used by accept/decline so "not found" and
-     * "not yours" are indistinguishable to the caller (both return empty).
+     * Được giới hạn phạm vi để addressee không thể bị giả mạo - chỉ tìm thấy một request
+     * PENDING thực sự thuộc về {@code addresseeId}. Dùng cho accept/decline để "không tìm
+     * thấy" và "không phải của bạn" không thể phân biệt được với caller (cả hai đều trả
+     * về empty).
      */
     Optional<Friendship> findByIdAndAddresseeIdAndStatus(UUID id, UUID addresseeId, FriendshipStatus status);
 
@@ -28,16 +29,17 @@ public interface FriendshipRepository extends JpaRepository<Friendship, UUID> {
     List<Friendship> findByRequesterIdAndStatus(UUID requesterId, FriendshipStatus status);
 
     /**
-     * Scoped so the requester cannot be spoofed - only ever finds a PENDING request that
-     * was actually sent by {@code requesterId}. Used to cancel a sent request, same
-     * "not found" / "not yours" indistinguishability as {@link #findByIdAndAddresseeIdAndStatus}.
+     * Được giới hạn phạm vi để requester không thể bị giả mạo - chỉ tìm thấy một request
+     * PENDING thực sự được gửi bởi {@code requesterId}. Dùng để hủy một request đã gửi,
+     * cùng cơ chế "không tìm thấy" / "không phải của bạn" không phân biệt được như
+     * {@link #findByIdAndAddresseeIdAndStatus}.
      */
     Optional<Friendship> findByIdAndRequesterIdAndStatus(UUID id, UUID requesterId, FriendshipStatus status);
 
     /**
-     * Every friendship of {@code status} involving {@code selfId}, on either side - the
-     * sole source of "who is my friend" the rest of the app is allowed to derive another
-     * user's UUID from.
+     * Mọi friendship có {@code status} liên quan đến {@code selfId}, ở bất kỳ phía nào -
+     * nguồn duy nhất cho câu hỏi "ai là bạn của tôi" mà phần còn lại của app được phép dựa
+     * vào để suy ra UUID của user khác.
      */
     @Query("SELECT f FROM Friendship f WHERE f.status = :status "
             + "AND (f.requesterId = :selfId OR f.addresseeId = :selfId)")

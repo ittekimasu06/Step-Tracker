@@ -20,12 +20,12 @@ class StepService {
         '${date.day.toString().padLeft(2, '0')}';
   }
 
-  /// Fetch the step/active-minutes entry for [date]. Returns null on failure
-  /// (e.g. offline); a day with no recorded entry yet still returns zeros,
-  /// not null.
+  /// Lấy entry số bước/số phút hoạt động cho [date]. Trả về null nếu thất
+  /// bại (ví dụ: offline); một ngày chưa có entry nào vẫn trả về các giá trị
+  /// 0, không phải null.
   ///
-  /// [token], if given, pins this request to that exact account instead of
-  /// whoever is currently signed in - see [StepTracker].
+  /// [token], nếu được truyền vào, sẽ ghim request này vào đúng tài khoản đó
+  /// thay vì tài khoản đang đăng nhập hiện tại - xem [StepTracker].
   Future<DailyStepEntry?> fetchDailyEntry(DateTime date, {String? token}) async {
     try {
       final data = await _api.get('/steps/${_formatDate(date)}', token: token);
@@ -38,11 +38,11 @@ class StepService {
     }
   }
 
-  /// Upserts the step count and active minutes for [date] together, as one
-  /// row. Returns whether it succeeded.
+  /// Upsert số bước và số phút hoạt động cho [date] cùng lúc, như một hàng
+  /// duy nhất. Trả về việc có thành công hay không.
   ///
-  /// [token], if given, pins this request to that exact account instead of
-  /// whoever is currently signed in - see [StepTracker].
+  /// [token], nếu được truyền vào, sẽ ghim request này vào đúng tài khoản đó
+  /// thay vì tài khoản đang đăng nhập hiện tại - xem [StepTracker].
   Future<bool> syncDailyEntry(
     DateTime date, {
     required int stepCount,

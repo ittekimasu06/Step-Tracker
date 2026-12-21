@@ -25,12 +25,13 @@ class HourlyStepService {
         '${date.day.toString().padLeft(2, '0')}';
   }
 
-  /// Fetches the hourly entries recorded for [date]. Returns null on failure
-  /// (e.g. offline); a date with no hourly detail yet (including one outside
-  /// the backend's retention window) returns an empty list, not null.
+  /// Lấy các entry theo giờ đã ghi nhận cho [date]. Trả về null nếu thất bại
+  /// (ví dụ: offline); một ngày chưa có dữ liệu chi tiết theo giờ (kể cả khi
+  /// nằm ngoài cửa sổ lưu trữ của backend) trả về một list rỗng, không phải
+  /// null.
   ///
-  /// [token], if given, pins this request to that exact account instead of
-  /// whoever is currently signed in - see [StepTracker].
+  /// [token], nếu được truyền vào, sẽ ghim request này vào đúng tài khoản đó
+  /// thay vì tài khoản đang đăng nhập hiện tại - xem [StepTracker].
   Future<List<HourlyStepEntry>?> fetchHourlyEntries(
     DateTime date, {
     String? token,
@@ -52,11 +53,12 @@ class HourlyStepService {
     }
   }
 
-  /// Upserts every hour in [entries] for [date] in a single request. Returns
-  /// whether it succeeded; a no-op (returns true) if [entries] is empty.
+  /// Upsert mọi giờ trong [entries] cho [date] trong một request duy nhất.
+  /// Trả về việc có thành công hay không; không làm gì cả (trả về true) nếu
+  /// [entries] rỗng.
   ///
-  /// [token], if given, pins this request to that exact account instead of
-  /// whoever is currently signed in - see [StepTracker].
+  /// [token], nếu được truyền vào, sẽ ghim request này vào đúng tài khoản đó
+  /// thay vì tài khoản đang đăng nhập hiện tại - xem [StepTracker].
   Future<bool> syncHours(
     DateTime date,
     List<HourlyStepEntry> entries, {

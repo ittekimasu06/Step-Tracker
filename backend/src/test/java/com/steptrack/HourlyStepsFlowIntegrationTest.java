@@ -25,10 +25,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Drives the /steps/{date}/hours endpoints through the real servlet container, same approach
- * as {@link StepsFlowIntegrationTest}.
- */
+/** Chạy các endpoint /steps/{date}/hours qua servlet container thực. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class HourlyStepsFlowIntegrationTest {
@@ -53,8 +50,8 @@ class HourlyStepsFlowIntegrationTest {
         return new HttpEntity<>(headers);
     }
 
-    // Registering alone no longer returns a usable token - see StepsFlowIntegrationTest's
-    // identical helper for why this also drives the verify-email step.
+    // Chỉ đăng ký thôi thì không còn trả về token dùng được nữa, nên helper này thực hiện
+    // luôn bước verify-email trước khi trả về token.
     private String registerAndGetToken() {
         String email = uniqueEmail();
         rest.postForEntity("/auth/register",

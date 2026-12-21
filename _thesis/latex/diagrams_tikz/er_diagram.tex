@@ -1,0 +1,27 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\newcommand{\erbox}[2]{\begin{tabular}{l}\textbf{#1}\\\hline #2\end{tabular}}
+\tikzset{erbox/.style={draw=black!70, rounded corners=2pt, fill=blue!5, align=left, font=\scriptsize, inner sep=6pt, line width=0.8pt}}
+\begin{document}
+\begin{tikzpicture}[node distance=16mm and 22mm]
+
+\node[erbox] (users) {\erbox{users}{id (PK)\\email (duy nhất)\\password\_hash\\email\_verified}};
+\node[erbox, below=of users] (profiles) {\erbox{user\_profiles}{id (PK, FK → users.id)\\username (duy nhất)\\age, weight\_kg, height\_cm\\step\_goal, ...}};
+\node[erbox, right=of users] (daily) {\erbox{daily\_steps}{id (PK)\\user\_id (FK → users.id)\\step\_date\\step\_count}};
+\node[erbox, below=of daily] (hourly) {\erbox{hourly\_steps}{id (PK)\\user\_id (FK → users.id)\\step\_date, hour\_of\_day\\step\_count}};
+\node[erbox, left=of users] (friend) {\erbox{friendships}{id (PK)\\requester\_id (FK → users.id)\\addressee\_id (FK → users.id)\\status}};
+\node[erbox, below=of profiles] (posts) {\erbox{posts}{id (PK)\\user\_id (FK → users.id)\\post\_date\\step\_count, calorie\_count, ...}};
+\node[erbox, below=of hourly] (likes) {\erbox{post\_likes}{id (PK)\\post\_id (FK → posts.id)\\user\_id (FK → users.id)}};
+
+\draw[-] (users) -- node[arrlbl, pos=0.12]{1} node[arrlbl, pos=0.88]{1} (profiles);
+\draw[-] (users) -- node[arrlbl, pos=0.12]{1} node[arrlbl, pos=0.88]{n} (daily);
+\draw[-] (users) -- node[arrlbl, pos=0.12]{1} node[arrlbl, pos=0.88]{n} (friend);
+\draw[-] (profiles) -- node[arrlbl, pos=0.12]{1} node[arrlbl, pos=0.88]{n} (posts);
+\draw[-] (posts) -- node[arrlbl, pos=0.15]{1} node[arrlbl, pos=0.85]{n} (likes);
+\draw[-] (users.south east) to[out=-20,in=100] node[arrlbl, pos=0.15]{1} node[arrlbl, pos=0.85]{n} (hourly.north);
+
+\node[below=20mm of likes, xshift=-28mm, text width=11.5cm, font=\scriptsize, align=left]
+ {Ghi chú: \texttt{post\_likes.user\_id} cũng tham chiếu \texttt{users.id} (người thích bài đăng) — không vẽ thêm đường nối riêng để tránh rối hình; ràng buộc UNIQUE trên (post\_id, user\_id) đảm bảo một người chỉ thích một bài đăng đúng một lần. requester\_id và addressee\_id của \texttt{friendships} đều tham chiếu \texttt{users.id}, gộp chung thành một đường quan hệ.};
+
+\end{tikzpicture}
+\end{document}

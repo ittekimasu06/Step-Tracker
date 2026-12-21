@@ -19,7 +19,7 @@ public class JwtProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(JwtProvider.class);
 
-    /** HS256 requires a key of at least 256 bits. */
+    /** HS256 yêu cầu key có độ dài tối thiểu 256 bit. */
     private static final int MIN_SECRET_BYTES = 32;
 
     @Value("${jwt.secret}")
@@ -60,7 +60,7 @@ public class JwtProvider {
     }
 
     /**
-     * @return true if the token's signature is valid and it has not expired
+     * @return true nếu chữ ký của token hợp lệ và token chưa hết hạn
      */
     public boolean validateToken(String token) {
         try {
@@ -72,7 +72,7 @@ public class JwtProvider {
         }
     }
 
-    /** Parses and verifies the token. Expired or tampered tokens raise {@link JwtException}. */
+    /** Phân tích và xác thực token. Token hết hạn hoặc bị giả mạo sẽ ném {@link JwtException}. */
     private Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(signingKey)

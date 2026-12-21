@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Profile data for a user. Shares its primary key with {@link User} - the {@code id}
- * column is both the PK and the FK to {@code users(id)}.
+ * Dữ liệu profile của một user. Dùng chung primary key với {@link User} - cột {@code id}
+ * vừa là PK vừa là FK trỏ đến {@code users(id)}.
  */
 @Entity
 @Table(name = "user_profiles")
@@ -25,9 +25,9 @@ public class UserProfile {
     private UUID id;
 
     /**
-     * Unique (case-insensitively - enforced by a unique index on lower(username), not
-     * just the plain column) display handle. Required at registration, unlike every
-     * other field here which is filled in later during profile-setup.
+     * Tên hiển thị duy nhất (không phân biệt hoa/thường - được đảm bảo bởi unique index
+     * trên lower(username), chứ không chỉ trên cột thường). Bắt buộc phải có ngay lúc đăng
+     * ký, khác với mọi field còn lại ở đây vốn được điền sau trong bước profile-setup.
      */
     @Column(unique = true)
     private String username;
@@ -39,15 +39,15 @@ public class UserProfile {
     private String description;
 
     /**
-     * Null (never explicitly chosen - every pre-existing row) or the literal string
-     * "default" (explicitly re-selected in the picker) both mean the initials-gradient
-     * avatar (this app's only look until this field existed). Any other value is a
-     * bundled asset identifier (a filename under assets/images/, e.g.
-     * "avatar_horse.png") to show instead. The picker always sends the literal
-     * "default" string rather than null for that option, since {@link
-     * com.steptrack.service.ProfileService#saveProfile}'s partial-update convention
-     * treats a null request field as "unchanged," not "clear this" - there would
-     * otherwise be no way to go back to the default once a real avatar was chosen.
+     * Null (chưa từng chọn tường minh - mọi hàng có từ trước) hoặc chuỗi literal
+     * "default" (chọn lại tường minh trong picker) đều có nghĩa là avatar dạng
+     * gradient-chữ-cái-đầu (giao diện duy nhất của app trước khi field này tồn tại). Mọi
+     * giá trị khác là một asset identifier đóng gói sẵn (tên file dưới assets/images/, ví
+     * dụ "avatar_horse.png") để hiển thị thay thế. Picker luôn gửi chuỗi literal "default"
+     * thay vì null cho lựa chọn đó, vì quy ước partial-update trong {@link
+     * com.steptrack.service.ProfileService#saveProfile} coi field null trong request là
+     * "không đổi", không phải "xóa giá trị này" - nếu không sẽ không có cách nào quay lại
+     * avatar mặc định sau khi đã chọn một avatar thật.
      */
     @Column(name = "avatar_id")
     private String avatarId;

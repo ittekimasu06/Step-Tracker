@@ -24,10 +24,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Drives the /posts endpoints through the real servlet container, same approach as {@link
- * FriendshipFlowIntegrationTest}. Focuses on the feed's friends-only visibility boundary and
- * on {@code PostService.like}/{@code unlike} independently re-checking that boundary rather
- * than trusting the feed already filtered things correctly.
+ * Chạy các endpoint /posts qua servlet container thực. Tập trung vào ranh giới hiển thị feed
+ * chỉ-cho-bạn-bè và việc {@code PostService.like}/{@code unlike} tự kiểm tra lại ranh giới đó
+ * một cách độc lập, thay vì tin rằng feed đã lọc đúng từ trước.
  */
 @SuppressWarnings("unchecked")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -45,8 +44,8 @@ class PostFlowIntegrationTest {
         return "user" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
-    // Registering alone no longer returns a usable token - see StepsFlowIntegrationTest's
-    // identical helper for why this also drives the verify-email step.
+    // Chỉ đăng ký thôi thì không còn trả về token dùng được nữa, nên helper này thực hiện
+    // luôn bước verify-email trước khi trả về token.
     private String registerWithName(String fullName) {
         String email = uniqueEmail();
         rest.postForEntity("/auth/register",
@@ -78,7 +77,7 @@ class PostFlowIntegrationTest {
         return UUID.fromString((String) response.getBody().get("id"));
     }
 
-    /** Sends a request from {@code aToken} to {@code bToken} and accepts it as B. */
+    /** Gửi friend request từ {@code aToken} đến {@code bToken} và chấp nhận với vai trò B. */
     private void befriend(String aToken, String bToken) {
         UUID bId = userIdFromProfile(bToken);
         rest.exchange("/friends/requests", HttpMethod.POST,

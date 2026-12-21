@@ -47,11 +47,11 @@ class _ConsultantScreenState extends State<ConsultantScreen> {
         child: _buildBody(),
       ),
     );
-    // Web only - the header stays a full-bleed row outside the scroll view
-    // (SliverConstrainedCrossAxis only caps a sliver's width, it doesn't
-    // center it - a separate Column is what actually centers the capped
-    // body), while mobile keeps its original single-CustomScrollView layout
-    // with the header as its first sliver, untouched.
+    // Chỉ áp dụng cho web - header vẫn là một row full-bleed nằm ngoài scroll
+    // view (SliverConstrainedCrossAxis chỉ giới hạn chiều rộng của sliver chứ
+    // không căn giữa nó - phải dùng một Column riêng mới thực sự căn giữa được
+    // phần body đã giới hạn chiều rộng), trong khi mobile vẫn giữ nguyên layout
+    // CustomScrollView đơn với header là sliver đầu tiên, không thay đổi.
     final body = kIsWeb
         ? Column(
             children: [
@@ -77,11 +77,11 @@ class _ConsultantScreenState extends State<ConsultantScreen> {
   Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
-      // Matches the Dashboard/Settings headers' implicit height: their
-      // IconButtons enforce a 48dp minimum tap target, which centers their
-      // title text a few pixels lower than a bare Text row would sit -
-      // without this, "AI Consultant" renders visibly higher than the other
-      // two screens' titles despite using the identical top padding.
+      // Khớp với chiều cao ngầm định của header ở Dashboard/Settings: các
+      // IconButton của chúng ép buộc vùng chạm tối thiểu 48dp, khiến title text
+      // được căn giữa thấp hơn vài pixel so với một row Text trần - nếu không có
+      // dòng này, "AI Consultant" sẽ hiển thị cao hơn rõ rệt so với title của hai
+      // màn hình kia dù dùng cùng top padding.
       child: SizedBox(
         height: 48,
         child: Row(

@@ -10,27 +10,29 @@ class AppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The body's own width cap lives per-screen now (each screen's header
-    // sliver stays full-bleed; its content slivers are the ones capped - see
-    // e.g. ActivityDashboardScreen._buildContentSlivers), so the body here is
-    // left unconstrained. The nav bar gets its own, narrower cap instead -
-    // web only, naturally responsive since it's a no-op below its maxWidth.
+    // Giới hạn chiều rộng của body giờ nằm ở từng màn hình riêng (sliver
+    // header của mỗi màn hình vẫn tràn viền; các sliver nội dung mới là phần
+    // bị giới hạn - xem ví dụ ActivityDashboardScreen._buildContentSlivers),
+    // nên body ở đây không bị ràng buộc. Thanh nav có giới hạn hẹp hơn của
+    // riêng nó - chỉ áp dụng cho web, tự nhiên responsive vì nó không có tác
+    // dụng gì khi dưới maxWidth của chính nó.
     final innerNavBar = AppNavigation(navigationShell: navigationShell);
     Widget navBar = innerNavBar;
     if (kIsWeb) {
-      // AppNavigation's own Container has no explicit width - it only fills
-      // whatever it's given because Scaffold normally hands
-      // bottomNavigationBar *tight* width constraints (exactly the screen
-      // width). A plain Row/Center here gives it *loose* constraints
-      // instead, so it'd just shrink to its own content size. This SizedBox
-      // re-imposes a tight width, capped at 760, so it fills up to that cap
-      // and visibly shrinks below it as the viewport narrows.
+      // Container riêng của AppNavigation không có chiều rộng tường minh - nó
+      // chỉ lấp đầy bất cứ gì được cấp vì Scaffold thường cấp cho
+      // bottomNavigationBar các ràng buộc chiều rộng *tight* (đúng bằng
+      // chiều rộng màn hình). Một Row/Center đơn thuần ở đây lại cấp ràng
+      // buộc *loose*, khiến nó chỉ co lại bằng kích thước nội dung của
+      // chính nó. SizedBox này áp lại một chiều rộng tight, giới hạn ở 760,
+      // để nó lấp đầy tới giới hạn đó và co lại rõ rệt khi viewport hẹp hơn.
       //
-      // Deliberately MediaQuery's size, not LayoutBuilder's constraints here
-      // - Scaffold hands the bottomNavigationBar slot an *unbounded* max
-      // width (confirmed by this exact bug: every width clamped straight to
-      // 760 regardless of an actually-narrower viewport, clipping it), so
-      // LayoutBuilder's constraints.maxWidth isn't the real viewport width.
+      // Cố ý dùng size của MediaQuery, không dùng constraints của
+      // LayoutBuilder ở đây - Scaffold cấp cho slot bottomNavigationBar một
+      // chiều rộng tối đa *không giới hạn* (đã xác nhận bằng chính lỗi này:
+      // mọi chiều rộng đều bị clamp thẳng về 760 bất kể viewport thực tế hẹp
+      // hơn, gây cắt xén), nên constraints.maxWidth của LayoutBuilder không
+      // phải chiều rộng viewport thực.
       final viewportWidth = MediaQuery.of(context).size.width;
       final width = viewportWidth > 760 ? 760.0 : viewportWidth;
       navBar = Row(

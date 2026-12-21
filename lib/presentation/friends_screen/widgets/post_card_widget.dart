@@ -3,17 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/avatar_circle.dart';
 
-/// Renders one Connect-feed post: author header, three progress bars (steps/active/calories,
-/// using this app's established metric colors - see `metric_cards_row_widget.dart`), and a
-/// tappable like row. All three stats and their goals come from [post] as a frozen snapshot -
-/// this widget never recomputes anything live.
+/// Hiển thị một bài post trong Connect-feed: header tác giả, ba thanh tiến độ (bước/thời gian
+/// hoạt động/calo, dùng màu metric đã được thiết lập của app - xem `metric_cards_row_widget.dart`),
+/// và một hàng like có thể chạm. Cả ba số liệu cùng mục tiêu của chúng đều lấy từ [post] như một
+/// snapshot cố định - widget này không bao giờ tính toán lại bất cứ gì theo thời gian thực.
 class PostCardWidget extends StatelessWidget {
   final Map<String, dynamic> post;
   final VoidCallback? onToggleLike;
 
-  /// False for the dashboard's share-confirmation preview - a like count that
-  /// doesn't exist yet (the post hasn't been created) has nothing meaningful
-  /// to show.
+  /// Là false cho phần xem trước xác nhận chia sẻ trên dashboard - một số lượt
+  /// like chưa tồn tại (vì post chưa được tạo) thì không có gì ý nghĩa để
+  /// hiển thị cả.
   final bool showLikeAction;
 
   const PostCardWidget({

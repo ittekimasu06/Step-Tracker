@@ -9,9 +9,10 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * One user's like on one {@link Post}. The unique constraint on (post_id, user_id) is what
- * actually enforces "like once" - {@code PostService} checks first for a nicer error/no-op,
- * but the constraint is the real backstop against a race between two concurrent requests.
+ * Một lượt like của một user trên một {@link Post}. unique constraint trên (post_id,
+ * user_id) mới là thứ thực sự đảm bảo "chỉ like một lần" - {@code PostService} có kiểm tra
+ * trước để trả lỗi/no-op cho đẹp, nhưng constraint mới là chốt chặn thật sự trước race
+ * condition giữa hai request đồng thời.
  */
 @Entity
 @Table(name = "post_likes", uniqueConstraints = @UniqueConstraint(columnNames = {"post_id", "user_id"}))

@@ -17,6 +17,6 @@ public class UserSearchResult {
     private String username;
     private String avatarId;
 
-    /** One of NONE / PENDING_SENT / PENDING_RECEIVED / FRIENDS. */
+    /** Một trong các giá trị NONE / PENDING_SENT / PENDING_RECEIVED / FRIENDS. */
     private String status;
 }

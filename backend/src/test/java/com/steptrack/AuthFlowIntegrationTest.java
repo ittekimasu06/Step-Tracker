@@ -23,9 +23,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Drives the API through the real servlet container so the configured
- * {@code server.servlet.context-path=/api} is exercised end to end - which is exactly
- * where the security path matchers previously went wrong.
+ * Chạy API qua servlet container thực để {@code server.servlet.context-path=/api}
+ * được thực thi từ đầu đến cuối (end to end) - đây chính là nơi mà các security path
+ * matcher trước đây đã bị sai.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -49,9 +49,9 @@ class AuthFlowIntegrationTest {
     }
 
     /**
-     * Registers, then immediately drives the verify-email step (reading the code back from
-     * {@link StubEmailService} the same way a real user would read it from their inbox), and
-     * returns the resulting, now-usable token - registering alone no longer returns one.
+     * Đăng ký, sau đó thực hiện ngay bước verify-email (đọc lại code từ
+     * {@link StubEmailService} giống như cách người dùng thật đọc nó từ email của họ),
+     * và trả về token có thể dùng được - chỉ đăng ký thôi thì không còn trả về token nữa.
      */
     private String registerAndVerify(String email, String username) {
         rest.postForEntity("/auth/register",
@@ -88,7 +88,7 @@ class AuthFlowIntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody()).isNotNull();
-        // No usable session yet - verifying the email is what issues one (see
+        // Chưa có session dùng được - việc verify email mới là bước cấp token (xem
         // EmailVerificationFlowIntegrationTest).
         assertThat(response.getBody().getToken()).isNull();
         assertThat(response.getBody().isRequiresVerification()).isTrue();
@@ -146,6 +146,71 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void forgotPasswordReturnsGenericSuccessEvenForUnknownEmail() {
+        ResponseEntity<AuthResponse> response = rest.postForEntity(
+                "/auth/forgot-password", java.util.Map.of("email", uniqueEmail()), AuthResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getMessage()).contains("a reset code has been sent");
+    }
+
+    @Test
+    void resetPasswordChangesPasswordAndAllowsLoginWithNewOne() {
+        String email = uniqueEmail();
+        registerAndVerify(email, uniqueUsername());
+
+        rest.postForEntity("/auth/forgot-password", java.util.Map.of("email", email), AuthResponse.class);
+        String code = StubEmailService.lastCodeFor(email);
+
+        ResponseEntity<AuthResponse> reset = rest.postForEntity("/auth/reset-password",
+                java.util.Map.of(
+                        "email", email, "code", code,
+                        "newPassword", "newSecret456", "newPasswordConfirm", "newSecret456"),
+                AuthResponse.class);
+        assertThat(reset.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(reset.getBody().getToken()).isNotBlank();
+
+        ResponseEntity<AuthResponse> oldPasswordLogin = rest.postForEntity("/auth/login",
+                LoginRequest.builder().email(email).password("secret123").build(), AuthResponse.class);
+        assertThat(oldPasswordLogin.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+
+        ResponseEntity<AuthResponse> newPasswordLogin = rest.postForEntity("/auth/login",
+                LoginRequest.builder().email(email).password("newSecret456").build(), AuthResponse.class);
+        assertThat(newPasswordLogin.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void resetPasswordRejectsIncorrectCode() {
+        String email = uniqueEmail();
+        registerAndVerify(email, uniqueUsername());
+        rest.postForEntity("/auth/forgot-password", java.util.Map.of("email", email), AuthResponse.class);
+
+        ResponseEntity<AuthResponse> response = rest.postForEntity("/auth/reset-password",
+                java.util.Map.of(
+                        "email", email, "code", "000000",
+                        "newPassword", "newSecret456", "newPasswordConfirm", "newSecret456"),
+                AuthResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void resetPasswordRejectsMismatchedConfirmation() {
+        String email = uniqueEmail();
+        registerAndVerify(email, uniqueUsername());
+        rest.postForEntity("/auth/forgot-password", java.util.Map.of("email", email), AuthResponse.class);
+        String code = StubEmailService.lastCodeFor(email);
+
+        ResponseEntity<AuthResponse> response = rest.postForEntity("/auth/reset-password",
+                java.util.Map.of(
+                        "email", email, "code", code,
+                        "newPassword", "newSecret456", "newPasswordConfirm", "somethingElse"),
+                AuthResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void profileRequiresAuthentication() {
         ResponseEntity<String> anonymous = rest.getForEntity("/profile", String.class);
         assertThat(anonymous.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
@@ -160,7 +225,6 @@ class AuthFlowIntegrationTest {
         String email = uniqueEmail();
         String token = registerAndVerify(email, uniqueUsername());
 
-        // A freshly registered user has a profile that is not yet completed.
         ResponseEntity<UserProfileResponse> initial = rest.exchange(
                 "/profile", HttpMethod.GET, bearer(token), UserProfileResponse.class);
         assertThat(initial.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -188,7 +252,7 @@ class AuthFlowIntegrationTest {
         assertThat(updated.getBody().getFullName()).isEqualTo("Ada Lovelace");
         assertThat(updated.getBody().getProfileCompleted()).isTrue();
 
-        // The update must survive a round trip to the database.
+        // Dữ liệu cập nhật phải được lưu và đọc lại đúng từ database (round trip).
         ResponseEntity<UserProfileResponse> reread = rest.exchange(
                 "/profile", HttpMethod.GET, bearer(token), UserProfileResponse.class);
         assertThat(reread.getBody().getFullName()).isEqualTo("Ada Lovelace");
@@ -261,12 +325,12 @@ class AuthFlowIntegrationTest {
                 "/profile", HttpMethod.DELETE, bearer(token), Void.class);
         assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
-        // The JWT is still well-formed and unexpired, but the account behind it is gone.
+        // JWT vẫn còn đúng định dạng và chưa hết hạn, nhưng tài khoản phía sau nó đã bị xóa.
         ResponseEntity<String> afterDelete = rest.exchange(
                 "/profile", HttpMethod.GET, bearer(token), String.class);
         assertThat(afterDelete.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
 
-        // The email is free to register again.
+        // Email này được tự do đăng ký lại.
         ResponseEntity<AuthResponse> reRegistered = rest.postForEntity("/auth/register",
                 RegisterRequest.builder()
                         .email(email).username(uniqueUsername()).password("secret123").passwordConfirm("secret123").build(),

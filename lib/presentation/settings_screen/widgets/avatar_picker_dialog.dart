@@ -3,14 +3,14 @@ import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import '../../../theme/app_theme.dart';
 
-/// Shows the avatar picker (mockup: "Select avatar") and resolves to the
-/// chosen avatar id - `'default'` for the initials-gradient option, or an
-/// `assets/images/avatar_*.png`-style filename for a real image - or `null`
-/// if the user cancelled. Avatar images are discovered at runtime via
-/// [AssetManifest], not a hardcoded list, so dropping new `avatar_*` files
-/// into `assets/images/` (already declared in pubspec.yaml - no new asset
-/// directory needed, per this project's "DO NOT ADD NEW ASSET DIRECTORIES"
-/// rule) needs zero Dart changes to show up here.
+/// Hiển thị avatar picker (mockup: "Select avatar") và trả về avatar id được
+/// chọn - `'default'` cho tùy chọn gradient chữ cái đầu, hoặc một tên file
+/// dạng `assets/images/avatar_*.png` cho ảnh thật - hoặc `null` nếu user hủy.
+/// Ảnh avatar được tìm tại runtime qua [AssetManifest], không phải danh sách
+/// hardcode, nên việc thêm file `avatar_*` mới vào `assets/images/` (đã khai
+/// báo sẵn trong pubspec.yaml - không cần thư mục asset mới, theo quy tắc
+/// "DO NOT ADD NEW ASSET DIRECTORIES" của project này) không cần sửa gì ở
+/// phía Dart để hiển thị ở đây.
 Future<String?> showAvatarPickerDialog(
   BuildContext context, {
   required String? currentAvatarId,

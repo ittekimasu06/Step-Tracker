@@ -24,116 +24,129 @@ const _lastActiveEventTimeKey = 'active_minute_last_event_time';
 const _activeMillisKey = 'active_minute_millis_accumulator';
 const _hourlyDataKeyPrefix = 'hourly_data_';
 
-/// Beyond this, a lump step delta (app backgrounded/closed for a while) is no
-/// longer split proportionally across hours - see `_attributeDeltaToHours`.
+/// Vượt quá giá trị này, một lump step delta (app bị backgrounded/đóng trong
+/// một khoảng thời gian) sẽ không còn được chia tỉ lệ theo từng giờ nữa - xem
+/// `_attributeDeltaToHours`.
 const _maxHourSplitGap = Duration(hours: 2);
 
-/// Tracks today's step count and active minutes from the device's
-/// step-counter sensor.
+/// Theo dõi số bước chân và số phút hoạt động (active minutes) của ngày hôm
+/// nay, dựa trên cảm biến đếm bước (step-counter sensor) của thiết bị.
 ///
-/// Android's `TYPE_STEP_COUNTER` sensor is a single cumulative count for the
-/// whole device, since last reboot - it has no idea which account is
-/// currently signed in. That means a naive "subtract a fixed per-account
-/// baseline" design breaks the moment two accounts are used on the same
-/// device on the same day: whichever account resumes next would have all the
-/// *other* account's steps folded into its own total, because the sensor
-/// kept climbing the whole time regardless of who was "active".
+/// Cảm biến `TYPE_STEP_COUNTER` của Android chỉ là một bộ đếm cộng dồn
+/// (cumulative) duy nhất cho toàn bộ thiết bị, tính từ lần reboot gần nhất -
+/// nó không hề biết tài khoản nào đang đăng nhập. Điều đó có nghĩa là một
+/// thiết kế ngây thơ kiểu "trừ đi một baseline cố định theo từng tài khoản"
+/// sẽ hỏng ngay khi hai tài khoản cùng dùng chung một thiết bị trong cùng một
+/// ngày: tài khoản nào resume kế tiếp sẽ bị cộng gộp toàn bộ số bước của tài
+/// khoản *kia* vào tổng của mình, vì cảm biến vẫn tiếp tục tăng bất kể ai
+/// đang "active".
 ///
-/// This tracker instead splits the state in two:
-/// - A **device-wide** "checkpoint" (`step_global_checkpoint`, not scoped to
-///   any account) - the sensor reading as of the last time *any* tracker,
-///   for *any* account, processed an event.
-/// - A **per-account** "earned" total (`step_earned_<email>`) - how many
-///   steps this account has actually accumulated today, incremented only by
-///   the delta since the checkpoint *while this account's tracker is the one
-///   advancing it*.
+/// Thay vào đó, tracker này tách trạng thái thành hai phần:
+/// - Một "checkpoint" **dùng chung cho cả thiết bị** (`step_global_checkpoint`,
+///   không gắn với tài khoản nào) - là giá trị cảm biến tại thời điểm gần
+///   nhất mà *bất kỳ* tracker nào, của *bất kỳ* tài khoản nào, xử lý một
+///   event.
+/// - Một tổng "earned" **theo từng tài khoản** (`step_earned_<email>`) - số
+///   bước mà tài khoản này thực sự đã tích lũy được trong ngày hôm nay, chỉ
+///   tăng theo delta tính từ checkpoint *trong lúc tracker của chính tài
+///   khoản này là bên đang đẩy checkpoint đó lên*.
 ///
-/// Concretely: while account B is active, B's tracker is the one moving the
-/// shared checkpoint forward, so B correctly earns those steps and A's
-/// stored total is left untouched. When A resumes, the checkpoint is already
-/// wherever B left it, so A's first delta is 0 - A stays at its own total
-/// until genuinely new steps happen after A resumes. A normal single-account
-/// day (app closed and reopened, nobody else using the phone in between)
-/// still works exactly as before, since nothing else advances the checkpoint
-/// while this account is the only one using it.
+/// Cụ thể: trong lúc tài khoản B đang active, tracker của B là bên di chuyển
+/// checkpoint dùng chung về phía trước, nên B được cộng đúng số bước đó còn
+/// tổng đã lưu của A không hề bị đụng tới. Khi A quay lại dùng, checkpoint đã
+/// ở vị trí mà B để lại, nên delta đầu tiên của A là 0 - A vẫn giữ nguyên
+/// tổng của riêng mình cho đến khi thực sự có bước chân mới sau khi A resume.
+/// Một ngày bình thường chỉ có một tài khoản (đóng app rồi mở lại, không ai
+/// khác dùng điện thoại ở giữa) vẫn hoạt động y hệt như trước, vì không có gì
+/// khác đẩy checkpoint trong lúc chỉ có tài khoản này đang dùng nó.
 ///
-/// Active minutes reuse the exact same device-wide/per-account split, for the
-/// exact same reason, and are computed as a **rolling window**, not fixed
-/// clock-aligned minutes: each event's step delta is added to a device-wide
-/// list of recent (timestamp, steps) samples, pruned to the trailing
-/// [kActiveWindowSeconds]; if the samples remaining in that window sum to at
-/// least [kActiveMinuteStepThreshold], the time elapsed since the previous
-/// event is added to a millisecond accumulator, and every time that
-/// accumulator crosses 60,000ms a whole active minute is credited (with the
-/// remainder carried forward - so bursts of activity separated by rest
-/// naturally add up, rather than needing to be continuous).
+/// Active minutes dùng chung đúng cơ chế tách device-wide/per-account y hệt
+/// trên, vì cùng một lý do, và được tính theo kiểu **cửa sổ trượt (rolling
+/// window)**, không phải các phút cố định canh theo đồng hồ: delta bước của
+/// mỗi event được thêm vào một danh sách dùng chung cho cả thiết bị gồm các
+/// mẫu (timestamp, số bước) gần đây, được cắt tỉa (pruned) chỉ còn giữ lại
+/// trong [kActiveWindowSeconds] gần nhất; nếu tổng các mẫu còn lại trong cửa
+/// sổ đó đạt ít nhất [kActiveMinuteStepThreshold], thời gian trôi qua kể từ
+/// event trước đó được cộng vào một bộ tích lũy tính bằng mili-giây, và mỗi
+/// lần bộ tích lũy đó vượt qua 60.000ms thì một phút active trọn vẹn được
+/// ghi nhận (phần dư được giữ lại cho lần sau - nhờ vậy các đợt hoạt động
+/// ngắt quãng bởi lúc nghỉ vẫn tự nhiên cộng dồn lại với nhau, thay vì bắt
+/// buộc phải liên tục).
 ///
-/// This replaced an earlier fixed-clock-minute-bucket design after on-device
-/// testing (walking normally, checked live via logcat) surfaced two real
-/// problems with it: (1) a bucket's threshold had to be cleared using the
-/// *whole* 60-second window, so any brief pause within a clock minute could
-/// drop otherwise-solid activity to zero, and (2) a burst of walking that
-/// happened to straddle a clock-minute boundary (which the walker has no
-/// control over) got split into two partial buckets, either or both of which
-/// could fall short even though the combined burst was clearly real
-/// activity. A sliding window sidesteps both: it doesn't care where a burst
-/// falls relative to the clock, and it credits actual elapsed moving time
-/// rather than a per-fixed-minute total.
+/// Thiết kế này thay thế cho một thiết kế "bucket theo phút cố định canh
+/// theo đồng hồ" trước đây, sau khi test trực tiếp trên thiết bị thật (đi bộ
+/// bình thường, theo dõi trực tiếp qua logcat) phát hiện hai vấn đề thực sự:
+/// (1) ngưỡng của một bucket phải được đạt trong *toàn bộ* cửa sổ 60 giây,
+/// nên chỉ cần một khoảng dừng ngắn trong một phút đồng hồ cũng có thể làm
+/// hoạt động vốn đang tốt tụt về 0, và (2) một đợt đi bộ tình cờ vắt ngang
+/// ranh giới giữa hai phút đồng hồ (điều mà người đi bộ không kiểm soát
+/// được) bị chia thành hai bucket một phần, và một hoặc cả hai bucket đó có
+/// thể không đạt ngưỡng dù đợt hoạt động gộp lại rõ ràng là có thật. Cửa sổ
+/// trượt tránh được cả hai vấn đề: nó không quan tâm một đợt hoạt động rơi
+/// vào đâu so với đồng hồ, và nó ghi nhận đúng thời gian di chuyển thực tế đã
+/// trôi qua thay vì một tổng theo từng phút cố định.
 ///
-/// Only a tracker whose step delta was actually accepted (i.e. `delta > 0` -
-/// see [_onStepCount]) ever touches the shared window/accumulator state, for
-/// the same reason as the step checkpoint above: a `delta` of 0 means either
-/// a first-ever/reboot reading, or a racing stale tracker from an account
-/// just switched away from whose event was already claimed by someone else -
-/// in both cases there's nothing new to attribute to activity time, and
-/// touching the shared state anyway would risk double-crediting the same
-/// physical time to two different accounts.
+/// Chỉ tracker nào có step delta thực sự được chấp nhận (tức `delta > 0` -
+/// xem [_onStepCount]) mới được đụng vào trạng thái window/accumulator dùng
+/// chung, vì cùng lý do như checkpoint bước ở trên: `delta` bằng 0 nghĩa là
+/// hoặc đây là lần đọc đầu tiên/sau reboot, hoặc là một tracker cũ đang chạy
+/// đua (racing) từ một tài khoản vừa bị chuyển khỏi mà event của nó đã bị
+/// tracker khác giành mất - trong cả hai trường hợp không có gì mới để tính
+/// vào thời gian hoạt động, và nếu vẫn đụng vào trạng thái dùng chung thì sẽ
+/// có nguy cơ tính trùng cùng một khoảng thời gian thực cho hai tài khoản
+/// khác nhau.
 ///
-/// Hourly detail (steps and active minutes bucketed by hour-of-day, synced to
-/// the backend's `hourly_steps` table for the dashboard's hourly charts)
-/// reuses the same per-account map as everything else - no new device-wide
-/// state is needed to decide *which account* a step belongs to, since by the
-/// time `_onStepCount` computes a positive `delta` the checkpoint above has
-/// already exclusively attributed it. Deciding *which hour(s)* a delta
-/// belongs to is a separate problem: if the app was backgrounded or closed
-/// for a while, the sensor's next event can deliver one lump delta covering
-/// the whole gap. That lump is split proportionally across the hour(s) it
-/// spans, weighted by elapsed time in each (see `_attributeDeltaToHours`),
-/// rather than dumped entirely into the hour it happened to arrive in - for
-/// that, a new device-wide `_globalCheckpointTime` records when the
-/// checkpoint was last at its previous value (paired with `_globalCheckpoint`
-/// itself, same persistence/re-read-fresh pattern), since it describes the
-/// physical sensor's cadence, not any one account. Active minutes credited
-/// from a live, continuously-streamed event never need this (the rolling
-/// window is only [kActiveWindowSeconds] wide, so a live-gated credit can
-/// never span more than one hour boundary in practice) - but a credit earned
-/// from a backgrounded-resume lump (see `_onActiveMinuteTick`'s gap branch)
-/// genuinely can cover a long real gap. Unlike steps, that credit is *not*
-/// proportionally split across the hours it spans - it's attributed entirely
-/// to the hour of the event that credited it, an accepted simplification
-/// (the millisecond-accumulator model that decides *how many* minutes to
-/// credit doesn't retain enough of the gap's internal timing to split them
-/// meaningfully, the way the step delta above can be split by simple
-/// elapsed-time proportion).
+/// Dữ liệu chi tiết theo giờ (số bước và số phút active được chia theo từng
+/// giờ trong ngày, đồng bộ lên bảng `hourly_steps` của backend để phục vụ các
+/// biểu đồ theo giờ trên dashboard) dùng lại đúng map theo-từng-tài-khoản như
+/// mọi thứ khác - không cần thêm trạng thái device-wide mới để quyết định
+/// một bước thuộc về *tài khoản nào*, vì ngay khi `_onStepCount` tính ra một
+/// `delta` dương thì checkpoint ở trên đã gán quyền sở hữu độc quyền cho nó
+/// rồi. Quyết định delta đó thuộc về *(những) giờ nào* lại là một bài toán
+/// khác: nếu app bị backgrounded hoặc đóng một thời gian, event kế tiếp của
+/// cảm biến có thể trả về một lump delta duy nhất bao trùm cả khoảng gap đó.
+/// Lump đó được chia tỉ lệ trên các giờ mà nó trải qua, theo trọng số là thời
+/// gian trôi qua ở mỗi giờ (xem `_attributeDeltaToHours`), thay vì dồn hết
+/// vào giờ mà nó tình cờ đến - để làm được việc đó, một biến
+/// `_globalCheckpointTime` dùng chung cho cả thiết bị ghi lại thời điểm
+/// checkpoint ở giá trị trước đó lần gần nhất (đi kèm với chính
+/// `_globalCheckpoint`, theo cùng kiểu persist/đọc-lại-mới), vì nó mô tả nhịp
+/// độ của cảm biến vật lý, không phải của riêng một tài khoản nào. Active
+/// minutes được ghi nhận từ một event được stream trực tiếp, liên tục thì
+/// không bao giờ cần đến cơ chế này (cửa sổ trượt chỉ rộng
+/// [kActiveWindowSeconds], nên một lượt ghi nhận theo kiểu live không bao giờ
+/// vắt qua quá một ranh giới giờ trên thực tế) - nhưng một lượt ghi nhận đến
+/// từ một lump khi resume sau khi bị backgrounded (xem nhánh xử lý gap của
+/// `_onActiveMinuteTick`) thì thực sự có thể trải dài qua một khoảng gap thực
+/// khá lâu. Khác với bước chân, lượt ghi nhận đó *không* được chia tỉ lệ
+/// theo các giờ mà nó trải qua - nó được gán toàn bộ vào giờ của event đã
+/// ghi nhận nó, đây là một đơn giản hóa được chấp nhận (mô hình bộ tích lũy
+/// mili-giây quyết định *bao nhiêu* phút được ghi nhận không giữ đủ thông
+/// tin về nhịp thời gian bên trong gap để chia chúng một cách có ý nghĩa,
+/// theo kiểu mà step delta ở trên có thể được chia theo tỉ lệ thời gian trôi
+/// qua đơn giản).
 ///
-/// Sync to the backend is foreground-only (a 30s timer plus a few explicit
-/// trigger points) - there is no background sync in v1.
+/// Việc đồng bộ lên backend chỉ xảy ra khi app ở foreground (một timer 30
+/// giây cộng với vài điểm trigger tường minh) - chưa có background sync ở
+/// v1.
 ///
-/// A `StepTracker` is scoped to whichever account was signed in when [start]
-/// was called: it captures that session's token once and uses that exact
-/// token for every request it ever makes, for its whole lifetime. This
-/// matters because the widget that owns a tracker (the dashboard, inside a
-/// `StatefulShellRoute`) is *not* disposed just by switching tabs - only by
-/// navigating fully away from the shell (e.g. to the login screen), and
-/// Flutter delays that disposal until the exit transition finishes. In that
-/// window, a tracker from the previous account can still be alive - with its
-/// sync timer still ticking - while a new account is already signed in. If
-/// requests read whichever token happens to be stored *at send time* (as
-/// `ApiClient` does by default), a stale tracker's pending sync can end up
-/// attaching the *new* account's token to the *old* account's step count.
-/// Pinning to a captured token closes that off entirely: a tracker's syncs
-/// always land under the account that actually generated the data, no matter
-/// how long it lingers or what the ambient signed-in session becomes later.
+/// Một `StepTracker` gắn liền với tài khoản nào đang đăng nhập tại thời điểm
+/// [start] được gọi: nó chỉ lấy token của session đó đúng một lần và dùng
+/// chính xác token ấy cho mọi request nó từng gửi, trong suốt vòng đời của
+/// nó. Điều này quan trọng vì widget sở hữu tracker (dashboard, nằm trong
+/// một `StatefulShellRoute`) *không* bị dispose chỉ vì chuyển tab - chỉ bị
+/// dispose khi điều hướng hẳn ra khỏi shell (ví dụ về màn hình đăng nhập), và
+/// Flutter trì hoãn việc dispose đó đến khi hiệu ứng chuyển cảnh (exit
+/// transition) kết thúc. Trong khoảng thời gian đó, một tracker của tài
+/// khoản trước vẫn có thể còn sống - với sync timer của nó vẫn đang chạy -
+/// trong khi một tài khoản mới đã đăng nhập. Nếu các request đọc bất kỳ
+/// token nào đang được lưu *tại thời điểm gửi* (như `ApiClient` làm theo mặc
+/// định), thì một lượt sync còn treo của tracker cũ có thể vô tình gắn token
+/// của tài khoản *mới* vào số bước của tài khoản *cũ*. Việc ghim (pin) vào
+/// một token đã chụp sẵn chặn đứng hoàn toàn khả năng đó: các lượt sync của
+/// một tracker luôn được ghi nhận cho đúng tài khoản thực sự đã tạo ra dữ
+/// liệu, bất kể nó còn tồn tại bao lâu hay session đang đăng nhập hiện tại là
+/// gì.
 class StepTracker {
   final _controller = StreamController<int>.broadcast();
   final _activeMinutesController = StreamController<int>.broadcast();
@@ -169,19 +182,20 @@ class StepTracker {
   Stream<int> get todaySteps => _controller.stream;
   Stream<int> get todayActiveMinutes => _activeMinutesController.stream;
 
-  /// The token this tracker captured in [start] - exposed so other code
-  /// sharing its isolate (e.g. `background_step_service.dart`'s goal-check,
-  /// which needs to fetch the signed-in user's goals/profile) can reuse the
-  /// exact same pinned session instead of independently reading whatever
-  /// token happens to be ambiently stored, for the same reason [start]'s
-  /// class doc gives for capturing it in the first place. Null until [start]
-  /// has run.
+  /// Token mà tracker này đã chụp lại trong [start] - được expose ra để các
+  /// đoạn code khác dùng chung isolate với nó (ví dụ phần goal-check trong
+  /// `background_step_service.dart`, vốn cần lấy goals/profile của user đang
+  /// đăng nhập) có thể tái sử dụng đúng session đã được ghim này thay vì tự
+  /// đọc bất kỳ token nào đang được lưu trữ một cách "ambient", vì cùng lý do
+  /// đã nêu trong doc của class ở [start] khi giải thích tại sao phải chụp
+  /// lại token ngay từ đầu. Giá trị là null cho đến khi [start] chạy xong.
   String? get authToken => _authToken;
 
-  /// Today's steps/active minutes bucketed by hour-of-day (0-23; hours with
-  /// no activity yet are simply absent). Not a stream - both maps are only
-  /// ever read at moments [todaySteps]/[todayActiveMinutes] already trigger a
-  /// rebuild, since they're updated synchronously in the same call chain.
+  /// Số bước/số phút active của ngày hôm nay, chia theo giờ trong ngày (0-23;
+  /// giờ nào chưa có hoạt động thì đơn giản là không xuất hiện trong map).
+  /// Đây không phải là stream - cả hai map chỉ được đọc vào đúng những thời
+  /// điểm [todaySteps]/[todayActiveMinutes] đã trigger một rebuild, vì chúng
+  /// được cập nhật đồng bộ trong cùng một call chain.
   Map<int, int> get hourlyStepsToday => Map.unmodifiable(_hourlySteps);
   Map<int, int> get hourlyActiveMinutesToday => Map.unmodifiable(_hourlyActiveMinutes);
 
@@ -194,12 +208,12 @@ class StepTracker {
   static DateTime? _parseTimestamp(String? iso) =>
       iso == null ? null : DateTime.tryParse(iso);
 
-  /// [requestPermission] must be `false` when called from the background
-  /// service's isolate (see `background_step_service.dart`) - `.request()`
-  /// needs a live Android `Activity` to host the permission dialog, which
-  /// doesn't exist there and throws a `PlatformException`. The UI isolate
-  /// (dashboard/auth) is the only place that should ever prompt; the
-  /// background isolate just checks whether it's already granted.
+  /// [requestPermission] phải là `false` khi được gọi từ isolate của
+  /// background service (xem `background_step_service.dart`) - `.request()`
+  /// cần một `Activity` Android đang sống để host permission dialog, điều
+  /// không tồn tại ở đó và sẽ ném ra `PlatformException`. Isolate của UI
+  /// (dashboard/auth) là nơi duy nhất được phép hiện prompt; isolate nền chỉ
+  /// kiểm tra xem quyền đã được cấp hay chưa.
   Future<void> start({bool requestPermission = true}) async {
     if (kIsWeb) {
       sensorUnavailable = true;
@@ -216,10 +230,11 @@ class StepTracker {
       }
     }
 
-    // Capture this session's token once and use it for every request this
-    // tracker ever makes - see the class doc for why. Everything below is
-    // derived from this same captured token, not the ambient signed-in one,
-    // so a stale tracker can never end up syncing under a different account.
+    // Chụp lại token của session này đúng một lần và dùng nó cho mọi request
+    // mà tracker này sẽ gửi - xem class doc để biết lý do. Mọi thứ bên dưới
+    // đều bắt nguồn từ chính token đã chụp này, không phải token "ambient"
+    // đang đăng nhập, nên một tracker cũ không bao giờ có thể vô tình sync
+    // nhầm sang một tài khoản khác.
     _authToken = await ApiClient.instance.getToken();
     final userEmail =
         (_authToken != null ? AuthService.instance.emailFromToken(_authToken!) : null) ??
@@ -242,10 +257,10 @@ class StepTracker {
     _activeMinutesSoFar =
         activeMinutesDate == today ? (_prefs!.getInt(_activeMinutesKey) ?? 0) : 0;
 
-    // Hourly data resets on the exact same day-boundary as _earnedSoFar - the
-    // same _onStepCount check clears both - so it's seeded from the same
-    // earnedWasToday check rather than a second, separately-tracked date key
-    // that could drift out of sync with it.
+    // Dữ liệu theo giờ reset đúng cùng một ranh giới ngày với _earnedSoFar -
+    // cùng một điều kiện kiểm tra trong _onStepCount xóa cả hai - nên nó được
+    // seed từ cùng điều kiện earnedWasToday thay vì dùng một date key thứ hai
+    // tách biệt, vốn có thể bị lệch khỏi đồng bộ với nó.
     if (earnedWasToday) {
       for (final raw in _prefs!.getStringList(_hourlyDataKey) ?? const []) {
         final parts = raw.split(':');
@@ -255,37 +270,39 @@ class StepTracker {
       }
     }
 
-    // start() only ever (re)runs when the service genuinely wasn't running -
-    // an ordinary UI close/reopen never stops it, so reaching this point at
-    // all means tracking actually went through a real stop, whether
-    // deliberate (Close App, sign-out) or involuntary (the OS/OEM battery
-    // manager killing the foreground service - confirmed via on-device
-    // dumpsys to happen periodically on real hardware even with
-    // isForegroundMode + the health service type). Either way, wipe every
-    // piece of device-wide sensor-derived state below *before* it's read, so
-    // the upcoming first event re-baselines (delta=0, same path as a device
-    // reboot) instead of crediting whatever the sensor accumulated during the
-    // gap as a backfill. Clearing _lastActiveEventTimeKey/_windowSamplesKey/
-    // _activeMillisKey too, not just the step checkpoint, matters just as
-    // much: leaving a stale _lastActiveEventTime in place would make the
-    // *next* real event after resuming compute its elapsed-since-last-event
-    // gap across the entire downtime anyway, silently reintroducing exactly
-    // the credit this is meant to suppress.
+    // start() chỉ (re)chạy khi service thực sự không còn chạy nữa - việc
+    // đóng/mở lại UI thông thường không bao giờ dừng nó, nên việc chạy đến
+    // đoạn này nghĩa là tracking đã thực sự trải qua một lần dừng thật sự, dù
+    // là chủ động (Close App, đăng xuất) hay không chủ động (OS/OEM battery
+    // manager kill foreground service - đã xác nhận qua dumpsys trên thiết
+    // bị thật rằng điều này xảy ra định kỳ ngay cả khi đã bật isForegroundMode
+    // + service type health). Dù là trường hợp nào, cũng phải xóa sạch mọi
+    // trạng thái dẫn xuất từ cảm biến dùng chung cho thiết bị bên dưới
+    // *trước khi* đọc lại nó, để event đầu tiên sắp tới tái lập baseline mới
+    // (delta=0, giống hệt đường đi khi thiết bị reboot) thay vì ghi nhận bất
+    // kỳ thứ gì cảm biến đã tích lũy trong khoảng gap đó như một kiểu backfill.
+    // Việc xóa cả _lastActiveEventTimeKey/_windowSamplesKey/_activeMillisKey,
+    // chứ không chỉ riêng step checkpoint, cũng quan trọng không kém: nếu để
+    // sót một _lastActiveEventTime cũ, event thật *tiếp theo* sau khi resume
+    // sẽ tính khoảng thời gian trôi qua kể từ event trước đó trải dài suốt cả
+    // khoảng downtime, âm thầm tái tạo lại đúng lượt ghi nhận mà đoạn code
+    // này muốn ngăn chặn.
     //
-    // This used to only run for a deliberate stop (an earlier,
-    // now-removed `markExplicitlyPaused` flag gated it), leaving an
-    // involuntary gap to fall through to the gap-estimation fallback in
-    // `_onActiveMinuteTick` instead. That let steps (recovered exactly, via
-    // the sensor's own cumulative count) and active minutes (recovered only
-    // as a cadence *estimate*, which a long idle gap easily dilutes to zero)
-    // visibly disagree after the same restart - confirmed on-device: a
-    // Samsung battery-killed overnight restart backfilled real steps but
-    // credited zero active minutes/calories for the same gap. Explicitly
-    // chosen over keeping the accurate step backfill: discarding a real,
-    // exactly-known step delta is worse data than not having it, but a
-    // metric that's sometimes retroactively right and sometimes silently
-    // wrong depending on gap shape is worse UX than one that's consistently
-    // "doesn't count time it wasn't actually watching."
+    // Trước đây đoạn này chỉ chạy khi dừng chủ động (được canh bởi một cờ
+    // `markExplicitlyPaused` cũ, nay đã bị gỡ bỏ), để một khoảng gap không
+    // chủ động rơi xuống nhánh fallback ước lượng gap trong
+    // `_onActiveMinuteTick`. Điều đó khiến số bước (được khôi phục chính
+    // xác, nhờ bộ đếm cộng dồn của chính cảm biến) và số phút active (chỉ
+    // được khôi phục như một *ước lượng* nhịp độ, vốn dễ bị pha loãng về 0
+    // khi gap idle dài) hiển thị lệch nhau rõ rệt sau cùng một lần restart -
+    // đã xác nhận trên thiết bị thật: một lần restart qua đêm do Samsung kill
+    // pin đã backfill đúng số bước thật nhưng ghi nhận 0 phút active/calo cho
+    // cùng khoảng gap đó. Việc chọn cách này thay vì giữ lại backfill bước
+    // chính xác là có chủ đích: bỏ đi một step delta có thật, biết chính xác,
+    // vẫn là dữ liệu tệ hơn so với không có nó, nhưng một metric mà đôi khi
+    // đúng một cách hồi tố và đôi khi âm thầm sai tùy theo hình dạng của gap
+    // lại là trải nghiệm người dùng tệ hơn so với một metric luôn nhất quán
+    // theo kiểu "không tính thời gian mà nó thực sự chưa theo dõi".
     await _prefs!.remove(_globalCheckpointKey);
     await _prefs!.remove(_globalCheckpointTimeKey);
     await _prefs!.remove(_lastActiveEventTimeKey);
@@ -296,24 +313,25 @@ class StepTracker {
     _lastActiveEventTime = null;
     _activeMillisAccumulator = 0;
 
-    // Reseed hourly detail from the backend *before* the daily seed below
-    // fires its stream broadcasts - deliberately reordered from an earlier
-    // version of this method, which did this the other way around. A plain
-    // getter-based UI (this class's original only consumer) wouldn't have
-    // cared about the order, since it re-reads hourlyStepsToday/
-    // hourlyActiveMinutesToday live at every rebuild regardless of which
-    // stream triggered it. But a listener that bridges these streams to a
-    // point-in-time snapshot payload (see background_step_service.dart's
-    // broadcastActivity, which reads those same getters synchronously inside
-    // the todaySteps/todayActiveMinutes listeners below) captures whatever
-    // they hold *at that exact moment* - if this reseed still ran after the
-    // daily seed's broadcasts, the very first snapshot sent to the UI would
-    // carry correct steps/active-minutes but empty hourly maps, only
-    // self-correcting on the next real sensor event. Confirmed via a real
-    // report: steps/active time displayed correctly, hourly charts stayed
-    // empty until the user walked more, which is the exact would-be
-    // signature. The server's hourly values fully replace, not merge with,
-    // the local seed above - recovers from reinstall/cleared storage.
+    // Reseed dữ liệu chi tiết theo giờ từ backend *trước khi* đoạn seed theo
+    // ngày bên dưới phát (broadcast) các stream của nó - thứ tự này được cố
+    // tình đảo lại so với một phiên bản trước đây của method này, vốn làm
+    // ngược lại. Một UI chỉ dựa trên getter đơn thuần (consumer gốc duy nhất
+    // của class này) sẽ không quan tâm đến thứ tự này, vì nó đọc lại
+    // hourlyStepsToday/hourlyActiveMinutesToday trực tiếp mỗi lần rebuild bất
+    // kể stream nào đã trigger. Nhưng một listener nối các stream này thành
+    // một payload snapshot tại một thời điểm cụ thể (xem broadcastActivity
+    // trong background_step_service.dart, vốn đọc đồng bộ chính các getter
+    // đó bên trong các listener của todaySteps/todayActiveMinutes bên dưới)
+    // sẽ chụp lại đúng những gì chúng đang giữ *ngay tại thời điểm đó* - nếu
+    // đoạn reseed này vẫn chạy sau các broadcast của seed theo ngày, snapshot
+    // đầu tiên gửi cho UI sẽ mang đúng số bước/phút active nhưng map theo giờ
+    // lại rỗng, và chỉ tự sửa đúng lại ở event cảm biến thật tiếp theo. Đã
+    // được xác nhận qua một báo cáo thực tế: số bước/thời gian active hiển
+    // thị đúng, nhưng biểu đồ theo giờ vẫn rỗng cho đến khi người dùng đi bộ
+    // thêm - đúng là dấu hiệu của lỗi này. Giá trị theo giờ từ server thay
+    // thế hoàn toàn, chứ không gộp với, seed cục bộ ở trên - giúp phục hồi
+    // sau khi cài lại app/xóa storage.
     final hourlySeeded = await HourlyStepService.instance.fetchHourlyEntries(
       DateTime.now(),
       token: _authToken,
@@ -347,18 +365,19 @@ class StepTracker {
     _syncTimer = Timer.periodic(_syncInterval, (_) => pushNow());
   }
 
-  // Computing "today" once in start() and closing over that single value
-  // (the previous shape of this method, before the background-tracking
-  // service existed) was harmless when a StepTracker's lifetime was capped
-  // at one app session - the user reopening the app the next day always
-  // meant a brand new start() call with a freshly-computed value. Once the
-  // background service can run for days at a stretch without ever
-  // restarting, that stale captured value silently stopped being "today"
-  // the moment midnight passed, and the day-boundary reset below
-  // (`_earnedDate != today`) could never fire again - confirmed by a real
-  // report of steps/active minutes accumulating across a day boundary
-  // instead of resetting. Recomputed fresh from this event's own timestamp
-  // on every call instead.
+  // Việc tính "hôm nay" một lần duy nhất trong start() rồi giữ nguyên giá
+  // trị đó (cách làm trước đây của method này, trước khi có background-
+  // tracking service) là vô hại khi vòng đời của một StepTracker chỉ gói gọn
+  // trong một phiên app - người dùng mở lại app vào ngày hôm sau luôn đồng
+  // nghĩa với một lệnh gọi start() hoàn toàn mới với giá trị được tính lại từ
+  // đầu. Nhưng khi background service có thể chạy liên tục nhiều ngày mà
+  // không hề restart, giá trị cũ đã chụp đó âm thầm không còn là "hôm nay"
+  // nữa ngay khi qua nửa đêm, và đoạn reset theo ranh giới ngày bên dưới
+  // (`_earnedDate != today`) sẽ không bao giờ còn kích hoạt lại được - đã
+  // xác nhận qua một báo cáo thực tế về việc số bước/phút active bị cộng dồn
+  // xuyên qua ranh giới ngày thay vì được reset. Thay vào đó, giá trị này
+  // được tính lại từ đầu dựa trên timestamp của chính event này ở mỗi lần
+  // gọi.
   void _onStepCount(StepCount event) {
     final today = _formatDate(event.timeStamp);
     final cumulative = event.steps;
@@ -373,14 +392,15 @@ class StepTracker {
       _earnedDate = today;
     }
 
-    // Re-read rather than trust the in-memory value: if a tracker from the
-    // account just switched away from is still alive (see the class doc -
-    // widget disposal can lag a route transition by a couple hundred ms),
-    // both it and this fresh tracker are independently subscribed to the
-    // same sensor stream. Reading the checkpoint fresh means whichever one
-    // processes a given event second sees the first one's already-persisted
-    // update and correctly credits zero (or a smaller delta) instead of both
-    // crediting the same physical steps to two different accounts.
+    // Đọc lại từ đầu thay vì tin vào giá trị trong bộ nhớ: nếu một tracker
+    // của tài khoản vừa bị chuyển khỏi vẫn còn sống (xem class doc - việc
+    // dispose widget có thể trễ sau route transition vài trăm mili-giây),
+    // thì cả tracker đó lẫn tracker mới này đều đang subscribe độc lập vào
+    // cùng một sensor stream. Đọc lại checkpoint từ đầu nghĩa là bất kỳ bên
+    // nào xử lý một event nhất định sau cùng cũng sẽ thấy được update đã
+    // được persist của bên xử lý trước, và ghi nhận đúng là 0 (hoặc một delta
+    // nhỏ hơn) thay vì cả hai cùng ghi nhận trùng cùng một lượng bước chân
+    // vật lý cho hai tài khoản khác nhau.
     _globalCheckpoint = _prefs?.getInt(_globalCheckpointKey) ?? _globalCheckpoint;
     _globalCheckpointTime =
         _parseTimestamp(_prefs?.getString(_globalCheckpointTimeKey)) ?? _globalCheckpointTime;
@@ -389,9 +409,9 @@ class StepTracker {
     final isReboot = _globalCheckpoint != null && cumulative < _globalCheckpoint!;
     final int delta;
     if (_globalCheckpoint == null || isReboot) {
-      // First-ever reading, or the device rebooted since the last checkpoint
-      // (the sensor resets to 0 on reboot) - nothing to credit this round,
-      // just establish a fresh reference point.
+      // Lần đọc đầu tiên, hoặc thiết bị đã reboot kể từ checkpoint gần nhất
+      // (cảm biến reset về 0 khi reboot) - vòng này không ghi nhận gì cả,
+      // chỉ thiết lập lại một điểm tham chiếu mới.
       _globalCheckpoint = cumulative;
       delta = 0;
     } else {
@@ -417,24 +437,25 @@ class StepTracker {
     _onActiveMinuteTick(event, today, delta);
   }
 
-  /// Splits [delta] across the hour(s) between [from] and [to], weighted by
-  /// elapsed time in each - so a lump delta covering a gap in sensor
-  /// delivery (app backgrounded/closed, then reopened later) lands
-  /// approximately where it actually happened, not entirely in the hour it
-  /// happened to arrive in. Clips [from] to the start of [to]'s calendar day,
-  /// so a gap spanning midnight never attributes into a different day's
-  /// (already-reset) bucket map - a small accepted edge case.
+  /// Chia [delta] ra cho (các) giờ nằm giữa [from] và [to], theo trọng số là
+  /// thời gian trôi qua ở mỗi giờ - để một lump delta bao trùm một khoảng gap
+  /// trong việc gửi dữ liệu cảm biến (app bị backgrounded/đóng, rồi mở lại
+  /// sau đó) được đặt gần đúng vào lúc nó thực sự xảy ra, thay vì dồn hết vào
+  /// giờ mà nó tình cờ đến. Cắt [from] về đầu ngày lịch (calendar day) của
+  /// [to], để một gap vắt qua nửa đêm không bao giờ bị gán vào bucket map của
+  /// một ngày khác (vốn đã bị reset) - một edge case nhỏ được chấp nhận.
   ///
-  /// Beyond [_maxHourSplitGap], stops splitting and credits the whole delta
-  /// to [to]'s hour instead. Found via real on-device testing: every full
-  /// hour inside a gap has the same duration relative to the total gap, so a
-  /// long gap (phone idle for hours, then a short burst of walking right
-  /// before reopening) doesn't taper down like a real distribution - it
-  /// produces a flat plateau of an identical share repeated across every
-  /// full hour, fabricating hours of "steady activity" that never happened.
-  /// Past the cap there's no real basis for *where* in the gap the steps
-  /// occurred anyway, so an honest single spike at the arrival hour beats a
-  /// misleading multi-hour plateau.
+  /// Vượt quá [_maxHourSplitGap] thì dừng chia và ghi nhận toàn bộ delta cho
+  /// giờ của [to]. Điều này được phát hiện qua test thực tế trên thiết bị:
+  /// mỗi giờ trọn vẹn bên trong một gap có cùng tỉ lệ thời lượng so với tổng
+  /// gap, nên một gap dài (điện thoại idle nhiều giờ, rồi có một đợt đi bộ
+  /// ngắn ngay trước khi mở lại app) không giảm dần như một phân bố thực -
+  /// nó tạo ra một "cao nguyên" phẳng với cùng một tỉ lệ lặp lại ở mọi giờ
+  /// trọn vẹn, bịa ra nhiều giờ "hoạt động đều đặn" chưa từng xảy ra. Qua
+  /// khỏi giới hạn đó thì cũng không còn cơ sở thực nào để biết các bước
+  /// chân đã xảy ra *ở đâu* trong gap, nên một đỉnh (spike) trung thực duy
+  /// nhất tại giờ đến còn tốt hơn là một cao nguyên trải dài nhiều giờ gây
+  /// hiểu nhầm.
   void _attributeDeltaToHours(DateTime? from, DateTime to, int delta) {
     final startOfToday = DateTime(to.year, to.month, to.day);
     var cursor = (from == null || from.isBefore(startOfToday)) ? startOfToday : from;
@@ -476,14 +497,15 @@ class StepTracker {
   }
 
   void _onActiveMinuteTick(StepCount event, String today, int delta) {
-    // Only the tracker whose delta was actually accepted above touches the
-    // shared rolling-window state - see the class doc for why a delta of 0
-    // (first-ever/reboot reading, or a racing stale tracker whose event was
-    // already claimed by someone else) must be a no-op here.
+    // Chỉ tracker nào có delta thực sự được chấp nhận ở trên mới được đụng
+    // vào trạng thái rolling-window dùng chung - xem class doc để biết tại
+    // sao delta bằng 0 (lần đọc đầu tiên/sau reboot, hoặc một tracker cũ đang
+    // chạy đua mà event của nó đã bị bên khác giành mất) phải là no-op ở
+    // đây.
     if (delta <= 0) return;
 
-    // Re-read fresh, same reasoning as the step checkpoint: a second, racing
-    // tracker may have already advanced this shared state.
+    // Đọc lại từ đầu, cùng lý do như step checkpoint: một tracker thứ hai
+    // đang chạy đua có thể đã đẩy trạng thái dùng chung này lên trước rồi.
     final rawSamples = _prefs?.getStringList(_windowSamplesKey) ?? const [];
     _lastActiveEventTime =
         _parseTimestamp(_prefs?.getString(_lastActiveEventTimeKey)) ?? _lastActiveEventTime;
@@ -492,8 +514,8 @@ class StepTracker {
     final eventTime = event.timeStamp;
     final windowStart = eventTime.subtract(const Duration(seconds: kActiveWindowSeconds));
 
-    // Drop samples that have aged out of the trailing window, then add this
-    // one - this list of raw "millis:steps" pairs *is* the rolling window.
+    // Loại bỏ các mẫu đã hết hạn khỏi cửa sổ trượt, rồi thêm mẫu này vào -
+    // danh sách các cặp "millis:steps" thô này *chính là* cửa sổ trượt.
     var stepsInWindow = delta;
     final samples = <String>['${eventTime.millisecondsSinceEpoch}:$delta'];
     for (final raw in rawSamples) {
@@ -508,32 +530,34 @@ class StepTracker {
     if (_lastActiveEventTime != null) {
       final elapsedMs = eventTime.difference(_lastActiveEventTime!).inMilliseconds;
       if (elapsedMs <= kActiveWindowSeconds * 1000) {
-        // A live, continuously-streamed event (app in foreground) - gate on
-        // the trailing window's cadence exactly as always. Bursts separated
-        // by rest still add up: the accumulator only resets by being spent
-        // on a whole credited minute, never by going idle in between.
+        // Một event được stream trực tiếp, liên tục (app đang ở foreground) -
+        // vẫn gate theo đúng nhịp độ của cửa sổ trượt như mọi khi. Các đợt
+        // hoạt động ngắt quãng bởi lúc nghỉ vẫn cộng dồn lại được: bộ tích
+        // lũy chỉ được "tiêu" đi khi đủ một phút trọn vẹn được ghi nhận, chứ
+        // không bao giờ bị reset chỉ vì có lúc idle ở giữa.
         if (stepsInWindow >= kActiveMinuteStepThreshold) {
           _activeMillisAccumulator += elapsedMs;
         }
       } else {
-        // This event arrived after a gap wider than the window - the app
-        // was backgrounded/closed and only just received one lump
-        // `StepCount` on resume (the OS sensor itself never stops counting,
-        // only this app's ability to *see* individual events while it isn't
-        // running does - see the class doc). The trailing window is
-        // meaningless here (it holds only this one sample, since every older
-        // sample aged out), so the old `stepsInWindow >= threshold` check
-        // degenerated into "did this lump have >= kActiveMinuteStepThreshold
-        // raw steps total", with no regard for how long the gap actually
-        // was - capping the credited time at just [kActiveWindowSeconds]
-        // regardless of delta size meant a genuine 20-minute walk with the
-        // app closed credited at most ~30s (often not even a whole minute).
-        // Gate on this delta's own average cadence over the *real* elapsed
-        // gap instead, and if it clears the same per-ms threshold, credit
-        // the actual elapsed time - capped at [_maxHourSplitGap] for the
-        // same reason step-hour attribution caps there: past that, there's
-        // no real basis for assuming the whole gap was continuous activity
-        // rather than a short burst right before reopening the app.
+        // Event này đến sau một khoảng gap rộng hơn cả cửa sổ - app đã bị
+        // backgrounded/đóng và chỉ vừa nhận được một `StepCount` dạng lump
+        // khi resume (bản thân cảm biến OS không bao giờ ngừng đếm, chỉ có
+        // khả năng *nhìn thấy* từng event riêng lẻ của app này trong lúc nó
+        // không chạy là bị mất - xem class doc). Cửa sổ trượt lúc này không
+        // còn ý nghĩa gì (nó chỉ còn giữ đúng một mẫu này, vì mọi mẫu cũ hơn
+        // đều đã hết hạn), nên điều kiện cũ `stepsInWindow >= threshold`
+        // thoái hóa thành "lump này có >= kActiveMinuteStepThreshold bước
+        // thô tổng cộng hay không", mà không hề quan tâm gap đó thực sự dài
+        // bao lâu - giới hạn thời gian ghi nhận chỉ ở mức [kActiveWindowSeconds]
+        // bất kể kích thước delta nghĩa là một đợt đi bộ 20 phút thật sự với
+        // app đã đóng chỉ được ghi nhận tối đa ~30 giây (thường còn chưa đủ
+        // một phút trọn vẹn). Thay vào đó, gate theo nhịp độ trung bình của
+        // chính delta này trên khoảng gap *thực* đã trôi qua, và nếu nó vượt
+        // qua cùng ngưỡng tính theo mili-giây, ghi nhận đúng thời gian đã
+        // trôi qua thực tế - giới hạn ở [_maxHourSplitGap] vì cùng lý do mà
+        // việc gán bước chân theo giờ cũng giới hạn ở đó: qua khỏi mức đó thì
+        // không còn cơ sở thực nào để coi cả gap là hoạt động liên tục thay
+        // vì chỉ là một đợt ngắn ngay trước khi mở lại app.
         final thresholdPerMs = kActiveMinuteStepThreshold / (kActiveWindowSeconds * 1000);
         if (delta / elapsedMs >= thresholdPerMs) {
           _activeMillisAccumulator += elapsedMs.clamp(0, _maxHourSplitGap.inMilliseconds);
@@ -549,9 +573,9 @@ class StepTracker {
       creditedMinutes += 1;
     }
     if (creditedMinutes > 0) {
-      // All credited this event, so all attributed to this event's hour -
-      // see the class doc for why this needs no proportional split the way
-      // the step delta above does.
+      // Tất cả đều được ghi nhận bởi event này, nên tất cả được gán vào giờ
+      // của event này - xem class doc để biết tại sao chỗ này không cần chia
+      // tỉ lệ theo giờ như step delta ở trên.
       _hourlyActiveMinutes[eventTime.hour] =
           (_hourlyActiveMinutes[eventTime.hour] ?? 0) + creditedMinutes;
       _persistHourlyData();
@@ -568,14 +592,15 @@ class StepTracker {
     }
   }
 
-  /// Pushes the current in-memory counts to the backend if either has
-  /// changed since the last successful sync. Used by the periodic timer,
-  /// app-lifecycle transitions, and pull-to-refresh.
+  /// Đẩy các số liệu hiện có trong bộ nhớ lên backend nếu có ít nhất một
+  /// trong hai thay đổi kể từ lần sync thành công gần nhất. Được dùng bởi
+  /// timer định kỳ, các chuyển trạng thái vòng đời app (app-lifecycle), và
+  /// pull-to-refresh.
   Future<void> pushNow() async {
     if (_earnedSoFar == _lastSyncedSteps &&
         _activeMinutesSoFar == _lastSyncedActiveMinutes) {
-      // If the daily aggregate hasn't changed, the hourly buckets that sum
-      // to it haven't either - nothing to sync there either.
+      // Nếu tổng theo ngày không đổi thì các bucket theo giờ cộng lại thành
+      // nó cũng không đổi - nên cũng không cần sync gì ở đó cả.
       return;
     }
     final success = await StepService.instance.syncDailyEntry(
@@ -591,10 +616,11 @@ class StepTracker {
     await _syncDirtyHours();
   }
 
-  /// Sends every hour whose steps or active minutes differ from what was
-  /// last synced, in one batched request - not one PUT per hour, to keep
-  /// this feature's added sync traffic to roughly one extra call per tick
-  /// rather than one per dirty hour.
+  /// Gửi mọi giờ có số bước hoặc số phút active khác với lần sync gần nhất,
+  /// trong một request gộp (batched) duy nhất - không phải một PUT riêng cho
+  /// mỗi giờ, để lượng traffic sync tăng thêm do tính năng này chỉ vào
+  /// khoảng một lệnh gọi thêm mỗi tick, thay vì một lệnh cho mỗi giờ bị
+  /// thay đổi (dirty).
   Future<void> _syncDirtyHours() async {
     final dirty = <HourlyStepEntry>[];
     for (final hour in _hourlySteps.keys) {

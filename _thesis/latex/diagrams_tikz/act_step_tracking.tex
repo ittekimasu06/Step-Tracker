@@ -1,0 +1,36 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+
+\node[actstart] (start) at (0,12.6) {};
+\node[actaction] (a1) at (0,11.5) {Đọc giá trị cảm biến hiện tại\\(bộ đếm cộng dồn toàn thiết bị)};
+\node[actdecision, minimum width=2.8cm, minimum height=1.3cm] (d1) at (0,9.7) {Đã có checkpoint\\lưu cho thiết bị?};
+
+\node[actaction] (b1) at (-4.4,8.0) {Lưu checkpoint = giá trị\\hiện tại; delta = 0};
+\node[actaction] (a2) at (0,8.0) {Tính delta = giá trị hiện tại\\trừ checkpoint đã lưu};
+\node[actdecision, minimum width=2.8cm, minimum height=1.3cm] (d2) at (0,6.1) {Delta âm?\\(thiết bị vừa\\khởi động lại)};
+\node[actaction] (b2) at (4.4,6.1) {Đặt lại delta = 0};
+
+\node[actaction, minimum width=6.2cm] (m1) at (0,4.2) {Cộng delta vào tổng bước\\của tài khoản đang đăng nhập};
+\node[actaction] (a3) at (0,2.9) {Cập nhật checkpoint\\= giá trị hiện tại};
+\node[actaction] (a4) at (0,1.7) {Gửi số bước lên máy chủ\\(PUT /steps/\{date\})};
+\node[actendring] (endr) at (0,0.5) {};
+\node[actend, minimum size=4mm] at (0,0.5) {};
+
+\draw[arr] (start) -- (a1);
+\draw[arr] (a1) -- (d1);
+\draw[arr] (d1.west) -- node[arrlbl, above]{Chưa có} (b1.east);
+\draw[arr] (d1) -- node[arrlbl, left]{Đã có} (a2);
+\draw[arr] (a2) -- (d2);
+\draw[arr] (d2.east) -- node[arrlbl, above]{Có} (b2.west);
+\draw[arr] (d2) -- node[arrlbl, left]{Không} (m1);
+\draw[arr] (b1) |- (m1.west);
+\draw[arr] (b2) |- (m1.east);
+
+\draw[arr] (m1) -- (a3);
+\draw[arr] (a3) -- (a4);
+\draw[arr] (a4) -- (endr);
+
+\end{tikzpicture}
+\end{document}

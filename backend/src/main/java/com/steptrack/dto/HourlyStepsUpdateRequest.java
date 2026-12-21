@@ -10,9 +10,9 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * The {@code @Valid} on {@link #hours} is what makes each list entry's own field-level
- * validation actually run - a bare {@code List<T>} request-body parameter does not cascade
- * {@code @Valid} into its elements on its own.
+ * {@code @Valid} trên {@link #hours} mới là thứ khiến validation ở cấp field của từng phần
+ * tử trong list thực sự chạy - một request-body parameter kiểu {@code List<T>} trần không
+ * tự lan {@code @Valid} xuống các phần tử của nó.
  */
 @Data
 @NoArgsConstructor

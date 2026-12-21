@@ -22,12 +22,12 @@ public class ConsultantController {
     private final ConsultantService consultantService;
 
     /**
-     * Return type is intentionally {@code ResponseEntity<?>}, not the usual
-     * {@code ResponseEntity<ConsultantAdviceResponse>} - unlike every other controller's bare
-     * {@code .build()} error responses, the 400 here carries a real {@code message} (the
-     * cooldown text) so the client can show it as-is instead of a generic failure message.
-     * The Flutter app's {@code ApiClient} already reads a {@code message} field from an
-     * error body when present; this is the first backend endpoint to actually send one.
+     * Kiểu trả về cố ý là {@code ResponseEntity<?>}, không phải kiểu thông thường
+     * {@code ResponseEntity<ConsultantAdviceResponse>} - khác với các response lỗi
+     * {@code .build()} trống của những controller khác, lỗi 400 ở đây mang theo một
+     * {@code message} thực sự (nội dung cooldown) để client hiển thị nguyên văn thay vì
+     * một thông báo lỗi chung chung. {@code ApiClient} của app Flutter đã đọc sẵn trường
+     * {@code message} từ body lỗi khi có; đây là endpoint backend đầu tiên thực sự gửi nó.
      */
     @PostMapping("/advice")
     @PreAuthorize("hasRole('USER')")

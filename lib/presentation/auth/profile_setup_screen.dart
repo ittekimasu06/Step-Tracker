@@ -27,13 +27,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   bool _isSaving = false;
   String? _errorMessage;
 
-  // Email registration already collects + saves a username (see
-  // RegisterScreen/AuthProvider.signUpWithEmail) - asking for it again here
-  // forced every email user to type it twice. Google sign-in never collects
-  // one though, so this screen still needs to ask for it in that case. The
-  // only way to tell which situation this session is in is to check whether
-  // a username is already saved on the profile this screen is about to fill
-  // in the rest of.
+  // Đăng ký bằng email đã thu thập + lưu username rồi (xem
+  // RegisterScreen/AuthProvider.signUpWithEmail) - nếu hỏi lại ở đây thì
+  // mọi user đăng ký bằng email sẽ phải gõ username hai lần. Tuy nhiên đăng
+  // nhập bằng Google thì chưa thu thập username bao giờ, nên màn hình này
+  // vẫn cần hỏi trong trường hợp đó. Cách duy nhất để biết đang ở trường hợp
+  // nào là kiểm tra xem profile (mà màn hình này sắp điền tiếp phần còn lại)
+  // đã có sẵn username hay chưa.
   bool _usernameAlreadySet = false;
   bool _loadingProfile = true;
 
@@ -81,9 +81,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     final profile = UserProfile(
       id: '',
       email: '',
-      // Already saved at registration for an email account - leaving this
-      // null here means ProfileService's partial-update convention leaves
-      // it untouched server-side rather than re-sending the same value.
+      // Đã được lưu lúc đăng ký đối với tài khoản email - để giá trị null ở đây
+      // nghĩa là theo quy ước cập nhật từng phần (partial-update) của
+      // ProfileService, trường này sẽ được giữ nguyên ở server thay vì gửi lại
+      // cùng giá trị đó.
       username: _usernameAlreadySet ? null : _usernameController.text.trim(),
       fullName: _nameController.text.trim(),
       age: int.tryParse(_ageController.text.trim()),

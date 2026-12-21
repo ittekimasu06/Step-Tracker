@@ -1,0 +1,23 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+\node[groupbox, minimum width=8.6cm, minimum height=3.95cm] (sysbox) at (5.6,1.5750000000000002) {};
+\node[font=\bfseries\small, anchor=south] at ($(sysbox.north)+(0,4pt)$) {UC6 - Chia sẻ tiến độ};
+
+\begin{scope}[shift={(0,1.5750000000000002)}]
+  \draw[thick] (0,0.9) circle (0.3);
+  \draw[thick] (0,0.6) -- (0,-0.3);
+  \draw[thick] (-0.4,0.3) -- (0.4,0.3);
+  \draw[thick] (0,-0.3) -- (-0.35,-0.9);
+  \draw[thick] (0,-0.3) -- (0.35,-0.9);
+  \node[align=center, font=\small, yshift=-1.25cm] {Người dùng};
+\end{scope}
+\node[ellipse, draw, fill=blue!6, minimum width=6.4cm, minimum height=0.85cm, align=center, font=\scriptsize] (uc0) at (5.6,2.95) {\textbf{UC6.1}. Đăng bài chia sẻ tiến độ trong ngày};
+\draw[black!60] (1.3,1.5750000000000002) -- (uc0.west);
+\node[ellipse, draw, fill=blue!6, minimum width=6.4cm, minimum height=0.85cm, align=center, font=\scriptsize] (uc1) at (5.6,1.9000000000000001) {\textbf{UC6.2}. Xem bảng tin của bạn bè};
+\draw[black!60] (1.3,1.5750000000000002) -- (uc1.west);
+\node[ellipse, draw, fill=blue!6, minimum width=6.4cm, minimum height=0.85cm, align=center, font=\scriptsize] (uc2) at (5.6,0.8500000000000001) {\textbf{UC6.3}. Thích / bỏ thích bài đăng};
+\draw[black!60] (1.3,1.5750000000000002) -- (uc2.west);
+\end{tikzpicture}
+\end{document}

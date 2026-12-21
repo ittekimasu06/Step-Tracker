@@ -38,30 +38,30 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
   StreamSubscription<UserProfile>? _profileSubscription;
   int? _todaySteps;
   int? _todayActiveMinutes;
-  // Today's hourly steps/active-minutes, bridged live from the background
-  // tracking service's 'activityUpdate' broadcast (see
-  // background_step_service.dart) - replaces the old direct
-  // StepTracker.hourlyStepsToday/.hourlyActiveMinutesToday getters now that
-  // this screen no longer owns a StepTracker instance itself.
+  // Số bước/số phút hoạt động theo giờ của hôm nay, được truyền live từ broadcast
+  // 'activityUpdate' của background tracking service (xem
+  // background_step_service.dart) - thay thế cho các getter
+  // StepTracker.hourlyStepsToday/.hourlyActiveMinutesToday trực tiếp trước đây vì
+  // màn hình này không còn tự giữ một instance StepTracker nữa.
   Map<int, int> _hourlySteps = {};
   Map<int, int> _hourlyActiveMinutes = {};
   bool _permissionDenied = false;
-  // Guards the one-time backend seed fetch below from ever overwriting an
-  // already-live value if its network response is slow to come back.
+  // Chặn không cho lần fetch seed một lần từ backend bên dưới ghi đè lên một
+  // giá trị live đã có, trong trường hợp response mạng về chậm.
   bool _hasLiveUpdate = false;
   UserProfile? _profile;
 
-  // Real per-day entries for dates other than today, fetched on demand from
-  // the backend and cached by "yyyy-MM-dd" - see _ensureDateFetched. Today
-  // itself is never stored here; it always comes from the background
-  // tracking service's live broadcast instead, same as before.
+  // Các entry thực tế theo ngày cho những ngày khác hôm nay, được fetch theo yêu cầu từ
+  // backend và cache theo khóa "yyyy-MM-dd" - xem _ensureDateFetched. Riêng hôm nay
+  // không bao giờ được lưu ở đây; dữ liệu của hôm nay luôn lấy từ broadcast live của
+  // background tracking service, như trước đây.
   final Map<String, Map<String, dynamic>> _fetchedDayData = {};
 
-  // Real hourly entries for dates other than today, fetched on demand from
-  // the backend and cached by "yyyy-MM-dd" - see _ensureHourlyFetched. Today
-  // itself is never stored here; it always comes from the live _hourlySteps/
-  // _hourlyActiveMinutes fields instead. Only populated for dates within
-  // kHourlyRetentionDays - the backend purges hourly detail older than that.
+  // Các entry theo giờ thực tế cho những ngày khác hôm nay, được fetch theo yêu cầu từ
+  // backend và cache theo khóa "yyyy-MM-dd" - xem _ensureHourlyFetched. Riêng hôm nay
+  // không bao giờ được lưu ở đây; dữ liệu của hôm nay luôn lấy từ hai field live
+  // _hourlySteps/_hourlyActiveMinutes. Chỉ được điền cho các ngày nằm trong
+  // kHourlyRetentionDays - backend sẽ xóa dữ liệu theo giờ cũ hơn khoảng đó.
   final Map<String, List<Map<String, dynamic>>> _fetchedHourlyData = {};
 
   @override
@@ -69,12 +69,12 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    // The background tracking service only exists on Android (see
-    // background_step_service.dart's doc) - on web/iOS there's nothing to
-    // subscribe to or start, and FlutterBackgroundService() throws on web if
-    // touched at all. The one-time seed fetches below (StepService/
-    // HourlyStepService, plain HTTP) remain the only source of today's data
-    // on those platforms - read-only, matching the accepted web limitation.
+    // Background tracking service chỉ tồn tại trên Android (xem doc của
+    // background_step_service.dart) - trên web/iOS không có gì để subscribe hay start,
+    // và FlutterBackgroundService() sẽ throw trên web nếu đụng vào dù chỉ một lần. Các lần
+    // fetch seed một lần bên dưới (StepService/HourlyStepService, dùng HTTP thuần) vẫn là
+    // nguồn dữ liệu duy nhất cho hôm nay trên các nền tảng đó - chỉ đọc, phù hợp với giới
+    // hạn đã chấp nhận của bản web.
     if (!kIsWeb && Platform.isAndroid) {
       _activitySubscription =
           FlutterBackgroundService().on('activityUpdate').listen((event) {
@@ -99,17 +99,15 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
       _requestPermissionsAndStartTracking();
     }
 
-    // One-time seed for the very first paint, before any background-service
-    // broadcast has arrived - _hasLiveUpdate guards against a slow response
-    // here ever overwriting an already-live value. Necessary even beyond
-    // that first paint: if the background service was *already* running
-    // from a previous session (the common case - it isn't stopped just by
-    // closing the app), _requestPermissionsAndStartTracking's startService()
-    // call above is a no-op (isRunning() already true), so StepTracker.start
-    // never re-runs and never re-broadcasts anything - the dashboard would
-    // otherwise show nothing until the next real step event, which could be
-    // a while. This seed is what makes reopening the app show correct data
-    // immediately regardless of whether the service needed to (re)start.
+    // Seed một lần cho lần vẽ đầu tiên, trước khi có broadcast nào từ background service
+    // tới - _hasLiveUpdate ngăn response chậm ở đây ghi đè lên một giá trị đã live. Việc
+    // này còn cần thiết ngay cả sau lần vẽ đầu: nếu background service *đã* đang chạy từ
+    // phiên trước (trường hợp phổ biến - đóng app không làm nó dừng), lệnh gọi
+    // startService() trong _requestPermissionsAndStartTracking ở trên sẽ là no-op
+    // (isRunning() đã true), nên StepTracker.start không chạy lại và không broadcast lại
+    // gì cả - nếu không có seed này, dashboard sẽ không hiển thị gì cho đến sự kiện bước
+    // chân thực tế tiếp theo, có thể phải chờ khá lâu. Seed này giúp việc mở lại app hiển
+    // thị đúng dữ liệu ngay lập tức bất kể service có cần (re)start hay không.
     StepService.instance.fetchDailyEntry(DateTime.now()).then((entry) {
       if (!mounted || _hasLiveUpdate || entry == null) return;
       setState(() {
@@ -118,11 +116,10 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
       });
     });
 
-    // Same reasoning, for the hourly maps that drive the charts/weekly
-    // strip/calorie estimate - there was previously no independent seed for
-    // these at all, only ever set from a background-service broadcast, which
-    // (per the reasoning above) may not arrive again until the next real
-    // step event even on an otherwise-normal reopen.
+    // Lý do tương tự, áp dụng cho các map theo giờ dùng để vẽ biểu đồ/weekly
+    // strip/ước tính calo - trước đây các map này hoàn toàn không có seed riêng, chỉ
+    // được set từ broadcast của background service, mà (theo lý do ở trên) có thể không
+    // đến lại cho tới sự kiện bước chân thực tế tiếp theo kể cả khi mở lại app bình thường.
     HourlyStepService.instance.fetchHourlyEntries(DateTime.now()).then((entries) {
       if (!mounted || _hasLiveUpdate || entries == null) return;
       final steps = <int, int>{};
@@ -140,20 +137,19 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     ProfileService.instance.fetchProfile().then((profile) {
       if (mounted) setState(() => _profile = profile);
     });
-    // Settings lives in a sibling tab of the same StatefulShellRoute, whose
-    // State (including this one) is kept alive across tab switches rather
-    // than recreated - so without this, a goal changed in Settings would
-    // only ever show up here after a full app restart, not on returning to
-    // this tab. See ProfileService.profileUpdates.
+    // Settings nằm ở một tab anh em của cùng StatefulShellRoute, mà State (kể cả
+    // State này) được giữ nguyên khi chuyển tab thay vì bị tạo lại - nên nếu không có
+    // đoạn này, một goal được đổi trong Settings sẽ chỉ hiện ở đây sau khi restart cả
+    // app, chứ không phải khi quay lại tab này. Xem ProfileService.profileUpdates.
     _profileSubscription = ProfileService.instance.profileUpdates.listen((
       profile,
     ) {
       if (mounted) setState(() => _profile = profile);
     });
 
-    // Prefetch the trailing week (excluding today, which is always live) so
-    // the weekly strip shows real progress rings as soon as it's visible,
-    // not just once each day happens to be tapped.
+    // Prefetch 6 ngày trước đó (không tính hôm nay vì luôn live) để weekly strip
+    // hiển thị progress ring thật ngay khi vừa hiện ra, thay vì chỉ khi từng ngày được
+    // bấm vào.
     final today = DateTime.now();
     for (var i = 1; i <= 6; i++) {
       _ensureDateFetched(
@@ -168,9 +164,9 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     _activitySubscription?.cancel();
     _statusSubscription?.cancel();
     _profileSubscription?.cancel();
-    // No pushNow()/tracker.dispose() here anymore - the tracker now lives in
-    // the background service and outlives this widget by design; it keeps
-    // running (and syncing on its own 30s timer) after this screen is gone.
+    // Không còn gọi pushNow()/tracker.dispose() ở đây nữa - tracker giờ sống trong
+    // background service và theo thiết kế sẽ tồn tại lâu hơn widget này; nó vẫn tiếp tục
+    // chạy (và sync theo timer 30s riêng) sau khi màn hình này bị hủy.
     super.dispose();
   }
 
@@ -178,19 +174,18 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      // Fire-and-forget nudge for a prompt sync on backgrounding - the
-      // service's own periodic timer is the real backstop regardless.
+      // Fire-and-forget để kích sync ngay khi app vào background - dù sao timer
+      // định kỳ của service vẫn là lớp bảo đảm chính.
       if (!kIsWeb && Platform.isAndroid) {
         FlutterBackgroundService().invoke('sync');
       }
     }
   }
 
-  /// Requests the permissions the background tracking service needs
-  /// (matching today's existing UX of prompting once the user reaches the
-  /// dashboard, not earlier in the boot sequence), then starts the service
-  /// if not already running. Android only - see background_step_service.dart's
-  /// doc for why iOS is out of scope.
+  /// Yêu cầu các quyền mà background tracking service cần (khớp với UX hiện tại là
+  /// hỏi quyền khi user đến dashboard, chứ không hỏi sớm hơn trong quá trình khởi động),
+  /// sau đó start service nếu chưa chạy. Chỉ áp dụng cho Android - xem doc của
+  /// background_step_service.dart để biết lý do iOS nằm ngoài phạm vi.
   Future<void> _requestPermissionsAndStartTracking() async {
     if (kIsWeb || !Platform.isAndroid) return;
 
@@ -200,8 +195,8 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
       setState(() => _permissionDenied = true);
       return;
     }
-    // Android 13+ only - permission_handler treats this as already-granted
-    // on older versions where notifications aren't a runtime permission.
+    // Chỉ áp dụng cho Android 13+ - permission_handler coi đây là đã cấp sẵn trên
+    // các phiên bản cũ hơn, nơi notification chưa phải runtime permission.
     await Permission.notification.request();
 
     if (!(await FlutterBackgroundService().isRunning())) {
@@ -209,10 +204,10 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     }
   }
 
-  /// Bridges RefreshIndicator's awaitable contract to the background
-  /// service's fire-and-forget invoke()/on() messaging: nudges an immediate
-  /// sync and waits for its 'syncComplete' reply, falling back to a short
-  /// timeout in case the service isn't running.
+  /// Kết nối contract dạng awaitable của RefreshIndicator với cơ chế nhắn tin
+  /// fire-and-forget invoke()/on() của background service: kích một lần sync ngay lập tức
+  /// và chờ phản hồi 'syncComplete', có timeout ngắn dự phòng trong trường hợp service
+  /// không chạy.
   Future<void> _handleRefresh() {
     if (kIsWeb || !Platform.isAndroid) return Future.value();
     final completer = Completer<void>();
@@ -240,31 +235,29 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
         '${date.day.toString().padLeft(2, '0')}';
   }
 
-  /// Builds the display map every date (today or otherwise) is rendered
-  /// from. Calories/distance are always derived client-side from steps plus
-  /// [_profile]'s weight/height/age/gender (see [ActivityEstimator]), and
-  /// goals always come from the current profile - there's no per-day
-  /// historical goal, so a past day is shown against today's goals, same as
-  /// "today" itself.
+  /// Dựng map hiển thị mà mọi ngày (hôm nay hay ngày khác) đều được render từ đó.
+  /// Calories/distance luôn được tính phía client từ số bước cộng với
+  /// weight/height/age/gender của [_profile] (xem [ActivityEstimator]), và goal luôn
+  /// lấy từ profile hiện tại - không có goal lịch sử theo từng ngày, nên một ngày trong
+  /// quá khứ được hiển thị so với goal của hôm nay, giống như chính "hôm nay".
   ///
-  /// `totalCalories` = activity calories (extra burn from walking) + resting
-  /// calories (BMR - what the body burns just to function, which is most of
-  /// a day's real total). [isToday] controls how much of the day's BMR to
-  /// count: a completed past day gets its full 24h of resting burn, while
-  /// today only counts the fraction of the day elapsed so far, so the number
-  /// doesn't include calories that haven't been burned yet.
+  /// `totalCalories` = calo hoạt động (lượng đốt thêm do đi bộ) + calo nghỉ ngơi
+  /// (BMR - lượng cơ thể đốt chỉ để duy trì sự sống, chiếm phần lớn tổng calo thực tế
+  /// trong ngày). [isToday] quyết định tính bao nhiêu phần BMR của ngày: một ngày đã
+  /// hoàn tất trong quá khứ được tính đủ 24h calo nghỉ ngơi, còn hôm nay chỉ tính phần
+  /// thời gian đã trôi qua, để con số không bao gồm calo chưa thực sự được đốt.
   ///
-  /// Activity calories are computed via [ActivityEstimator.activityCalories]
-  /// (MET-based, varies by implied walking speed) rather than a flat
-  /// per-step constant. When [hourlySteps]/[hourlyActiveMinutes] are both
-  /// provided (today only - see call sites), the day total is the *sum* of
-  /// that formula applied per-hour rather than once on the whole day's
-  /// totals - calling it once on a whole day mixes scattered/incidental
-  /// steps into the cadence for an unrelated sustained bout and can
-  /// meaningfully overestimate (see [ActivityEstimator.activityCalories]'s
-  /// doc). Past days fall back to the single whole-day call since their
-  /// hourly detail is fetched separately and may not be available yet - a
-  /// known, accepted minor approximation for those, not today.
+  /// Calo hoạt động được tính qua [ActivityEstimator.activityCalories] (dựa trên MET,
+  /// thay đổi theo tốc độ đi bộ suy ra được) thay vì một hằng số cố định trên mỗi bước.
+  /// Khi cả [hourlySteps] và [hourlyActiveMinutes] đều được cung cấp (chỉ xảy ra với
+  /// hôm nay - xem nơi gọi), tổng cả ngày là *tổng* của công thức đó áp dụng theo từng
+  /// giờ, thay vì gọi một lần trên tổng cả ngày - gọi một lần trên cả ngày sẽ trộn lẫn
+  /// các bước đi rải rác/ngẫu nhiên vào nhịp độ của một đợt đi bền bỉ không liên quan,
+  /// và có thể gây ước tính cao hơn thực tế đáng kể (xem doc của
+  /// [ActivityEstimator.activityCalories]). Các ngày trong quá khứ dùng lại cách gọi một
+  /// lần trên cả ngày vì dữ liệu theo giờ của chúng được fetch riêng và có thể chưa sẵn
+  /// sàng - đây là một xấp xỉ nhỏ đã được chấp nhận cho các ngày đó, không áp dụng cho
+  /// hôm nay.
   Map<String, dynamic> _buildDayData({
     required String dateKey,
     required int steps,
@@ -304,8 +297,8 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     };
   }
 
-  /// See [_buildDayData]'s doc for why this sums per-hour rather than calling
-  /// [ActivityEstimator.activityCalories] once on whole-day totals.
+  /// Xem doc của [_buildDayData] để biết lý do hàm này tính tổng theo từng giờ thay vì
+  /// gọi [ActivityEstimator.activityCalories] một lần trên tổng cả ngày.
   int _sumHourlyActivityCalories(
     Map<int, int> steps,
     Map<int, int> activeMinutes,
@@ -318,10 +311,10 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     );
   }
 
-  /// Fetches and caches a non-today date's real entry from the backend, if
-  /// not already resolved. Today is intentionally never cached here - it
-  /// always comes from the background tracking service's live broadcast
-  /// instead (see [_activitySubscription]).
+  /// Fetch và cache entry thực tế của một ngày không phải hôm nay từ backend, nếu
+  /// chưa có sẵn. Hôm nay chủ ý không bao giờ được cache ở đây - dữ liệu của hôm nay
+  /// luôn lấy từ broadcast live của background tracking service (xem
+  /// [_activitySubscription]).
   Future<void> _ensureDateFetched(DateTime date) async {
     if (_isToday(date)) return;
     final dateStr = _formatDate(date);
@@ -339,12 +332,12 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     });
   }
 
-  /// Today's steps and active minutes come live from the background tracking
-  /// service; every other date is fetched on demand from the real backend
-  /// (see [_ensureDateFetched]) and cached in [_fetchedDayData] - null here
-  /// means "not resolved yet" (about to be fetched, or a fetch is in
-  /// flight), not "confirmed no data". The hourly breakdown chart still uses
-  /// mock data, tracked as a separate, larger follow-up.
+  /// Số bước và số phút hoạt động của hôm nay đến live từ background tracking service;
+  /// mọi ngày khác được fetch theo yêu cầu từ backend thật (xem [_ensureDateFetched])
+  /// và cache trong [_fetchedDayData] - null ở đây nghĩa là "chưa có kết quả" (sắp được
+  /// fetch, hoặc đang fetch dở), không phải "đã xác nhận không có dữ liệu". Biểu đồ phân
+  /// tích theo giờ vẫn dùng dữ liệu mock, được theo dõi như một việc cần làm riêng, lớn
+  /// hơn.
   Map<String, dynamic>? get _todayData {
     if (_isToday(_selectedDate)) {
       return _buildDayData(
@@ -365,9 +358,9 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     return cached;
   }
 
-  /// The trailing week's data for [WeeklyMiniStripWidget], including today's
-  /// live entry under its real date (not the `'today'` sentinel [_todayData]
-  /// uses internally) so the strip's own date-string lookup can find it.
+  /// Dữ liệu của 7 ngày gần nhất cho [WeeklyMiniStripWidget], bao gồm cả entry live
+  /// của hôm nay nhưng gắn với ngày thật (không dùng sentinel `'today'` mà
+  /// [_todayData] dùng nội bộ) để cơ chế tra cứu theo chuỗi ngày của strip tìm thấy nó.
   List<Map<String, dynamic>> get _weeklyStripData {
     final now = DateTime.now();
     final todayEntry = _buildDayData(
@@ -388,9 +381,9 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     return today.difference(d).inDays;
   }
 
-  /// The backend purges hourly detail older than [kHourlyRetentionDays] - so
-  /// there's no point fetching (or showing empty-looking zero bars for) a
-  /// date outside that window; the UI shows an explicit message instead.
+  /// Backend xóa dữ liệu theo giờ cũ hơn [kHourlyRetentionDays] - nên không cần
+  /// fetch (hay hiển thị các cột toàn số 0 trông như rỗng) cho một ngày ngoài khoảng
+  /// đó; UI sẽ hiển thị một thông báo rõ ràng thay vào đó.
   bool get _hourlyDataAvailableForSelectedDate =>
       _isToday(_selectedDate) || _daysAgo(_selectedDate) < kHourlyRetentionDays;
 
@@ -415,10 +408,9 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     });
   }
 
-  /// Fetches and caches a non-today date's hourly entries, if within the
-  /// retention window and not already resolved. Today always comes live from
-  /// the background tracking service instead; dates outside the window are
-  /// never fetched.
+  /// Fetch và cache các entry theo giờ của một ngày không phải hôm nay, nếu nằm
+  /// trong cửa sổ lưu trữ và chưa có sẵn. Hôm nay luôn lấy live từ background tracking
+  /// service; các ngày ngoài cửa sổ lưu trữ không bao giờ được fetch.
   Future<void> _ensureHourlyFetched(DateTime date) async {
     if (_isToday(date)) return;
     if (_daysAgo(date) >= kHourlyRetentionDays) return;
@@ -438,9 +430,9 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     });
   }
 
-  /// Hourly chart data for [_selectedDate] - null means "still loading" (only
-  /// possible when [_hourlyDataAvailableForSelectedDate] is true; callers
-  /// should check that first for dates outside the retention window).
+  /// Dữ liệu biểu đồ theo giờ cho [_selectedDate] - null nghĩa là "vẫn đang tải"
+  /// (chỉ xảy ra khi [_hourlyDataAvailableForSelectedDate] là true; nơi gọi nên kiểm tra
+  /// điều đó trước đối với các ngày ngoài cửa sổ lưu trữ).
   List<Map<String, dynamic>>? get _selectedHourlyData {
     if (_isToday(_selectedDate)) {
       return _buildHourlyChartData(
@@ -456,9 +448,9 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     return cached;
   }
 
-  /// The hour with the highest value for [dataKey], formatted as a label -
-  /// each chart (steps/active time/calories) has its own real peak, not a
-  /// single shared one. Returns '--' if every hour is 0.
+  /// Giờ có giá trị cao nhất cho [dataKey], định dạng thành nhãn - mỗi biểu đồ
+  /// (steps/active time/calories) có đỉnh thực tế riêng, không dùng chung một đỉnh.
+  /// Trả về '--' nếu mọi giờ đều là 0.
   String _peakTimeLabel(List<Map<String, dynamic>> hourlyData, String dataKey) {
     var peakHour = 0;
     var peakValue = 0;
@@ -489,8 +481,8 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
       initialDate: _selectedDate,
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: now,
-      // Bolds the "Select date" header and the Cancel/OK buttons, which the
-      // default Material date picker theme renders in a regular weight.
+      // Làm đậm header "Select date" và các nút Cancel/OK, vốn được theme date
+      // picker mặc định của Material render với độ đậm bình thường.
       builder: (context, child) {
         final base = Theme.of(context);
         return Theme(
@@ -521,8 +513,6 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     }
   }
 
-  //bool get _isTablet => false;
-
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -541,11 +531,11 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
       showPermissionDeniedState: showPermissionDeniedState,
       isTablet: isTablet,
     );
-    // Web only - the header stays a full-bleed row outside the scroll view
-    // (SliverConstrainedCrossAxis only caps a sliver's width, it doesn't
-    // center it - a separate Column is what actually centers the capped
-    // content), while mobile keeps its original single-CustomScrollView
-    // layout with the header as its first sliver, untouched.
+    // Chỉ áp dụng cho web - header vẫn là một row full-bleed nằm ngoài scroll view
+    // (SliverConstrainedCrossAxis chỉ giới hạn chiều rộng của sliver, không tự căn giữa
+    // nó - một Column riêng mới thực sự căn giữa phần nội dung đã bị giới hạn), trong khi
+    // mobile vẫn giữ nguyên layout CustomScrollView đơn ban đầu với header là sliver đầu
+    // tiên, không đổi.
     final scrollArea = kIsWeb
         ? Column(
             children: [
@@ -747,10 +737,10 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
                   ),
                 ],
               ] else ...[
-                // A non-today date only ever reaches here while its fetch is
-                // still in flight - _buildDayData always returns a real
-                // (possibly zero-valued) entry once resolved, so null here
-                // never means "confirmed no activity", just "not yet known".
+                // Một ngày không phải hôm nay chỉ rơi vào nhánh này khi lần fetch của
+                // nó vẫn đang dở - _buildDayData luôn trả về một entry thật (có thể toàn
+                // giá trị 0) khi đã có kết quả, nên null ở đây không bao giờ có nghĩa là
+                // "đã xác nhận không có hoạt động", mà chỉ là "chưa biết".
                 SliverFillRemaining(
                   child: Center(
                     child: Column(
@@ -796,9 +786,9 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
             ),
           ),
           const Spacer(),
-          // Only shown for today - a past day's stats are already fixed and
-          // historical, so "share your current progress" doesn't apply to
-          // them (see _shareProgress's doc).
+          // Chỉ hiển thị cho hôm nay - số liệu của một ngày trong quá khứ đã cố định và
+          // mang tính lịch sử, nên "chia sẻ tiến độ hiện tại" không áp dụng cho chúng
+          // (xem doc của _shareProgress).
           if (_isToday(_selectedDate))
             IconButton(
               icon: Icon(
@@ -821,11 +811,12 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
     );
   }
 
-  /// Posts today's current steps/active-minutes/calories (and goals) as a frozen snapshot to
-  /// the Connect feed - see `Post`'s backend doc for why it's frozen rather than a live
-  /// reference. Previews the exact [PostCardWidget] that will render in a friend's feed
-  /// before actually sharing, built from the same [_todayData] the dashboard itself already
-  /// displays, so the preview and the real post can never visually disagree.
+  /// Đăng số bước/số phút hoạt động/calo (và goal) hiện tại của hôm nay dưới dạng một
+  /// snapshot đóng băng lên Connect feed - xem doc backend của `Post` để biết lý do nó là
+  /// snapshot đóng băng thay vì một tham chiếu live. Xem trước đúng [PostCardWidget] sẽ
+  /// hiển thị trong feed của bạn bè trước khi thực sự chia sẻ, được dựng từ cùng
+  /// [_todayData] mà dashboard đang hiển thị, nên bản xem trước và bài đăng thật không
+  /// bao giờ có thể khác nhau về mặt hiển thị.
   Future<void> _shareProgress(BuildContext context) async {
     final data = _todayData;
     if (data == null) return;

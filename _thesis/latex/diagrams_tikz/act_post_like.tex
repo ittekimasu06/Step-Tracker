@@ -1,0 +1,25 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+
+\node[actstart] (start2) at (2.8,5.6) {};
+\node[actaction] (b1) at (2.8,4.5) {Nhấn biểu tượng thích\\trên một bài đăng};
+\node[actdecision, minimum width=2.7cm, minimum height=1.4cm] (d1) at (2.8,2.6) {Đã thích bài đăng\\này trước đó?};
+\node[actaction] (b2) at (0,1.3) {Thêm lượt thích\\(ràng buộc duy nhất\\người dùng - bài đăng)};
+\node[actaction] (b3) at (5.6,1.3) {Xóa lượt thích\\(bỏ thích)};
+
+\node[actendring] (endr2) at (0,0.0) {};
+\node[actend, minimum size=4mm] at (0,0.0) {};
+\node[actendring] (endr3) at (5.6,0.0) {};
+\node[actend, minimum size=4mm] at (5.6,0.0) {};
+
+\draw[arr] (start2) -- (b1);
+\draw[arr] (b1) -- (d1);
+\draw[arr] (d1.west) -- node[arrlbl, above]{Chưa} (b2.north);
+\draw[arr] (d1.east) -- node[arrlbl, above]{Rồi} (b3.north);
+\draw[arr] (b2) -- (endr2);
+\draw[arr] (b3) -- (endr3);
+
+\end{tikzpicture}
+\end{document}

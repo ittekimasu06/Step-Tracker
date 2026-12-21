@@ -1,0 +1,19 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+
+\node[actstart] (start1) at (0,5.4) {};
+\node[actaction] (a1) at (0,4.3) {Chọn "Chia sẻ\\tiến độ hôm nay"};
+\node[actaction] (a2) at (0,2.8) {Lấy số liệu bước/phút hoạt\\động/calo và mục tiêu hiện tại};
+\node[actaction, fill=green!8, minimum width=3.6cm] (a3) at (0,1.3) {Tạo bài đăng mới,\\hiển thị trên\\bảng tin bạn bè};
+\node[actendring] (endr1) at (0,0.0) {};
+\node[actend, minimum size=4mm] at (0,0.0) {};
+
+\draw[arr] (start1) -- (a1);
+\draw[arr] (a1) -- (a2);
+\draw[arr] (a2) -- (a3);
+\draw[arr] (a3) -- (endr1);
+
+\end{tikzpicture}
+\end{document}

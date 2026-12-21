@@ -4,37 +4,37 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 
-/// Fires the two Notification Settings features (Settings >
-/// NotificationSettingsWidget) from live steps/active-minutes/calories
-/// updates: "Goal Reminders" (a text-only nudge once a metric crosses 90% of
-/// its daily goal) and "Goal Completed" (a two-pulse vibration plus a
-/// notification once a metric reaches 100%, formerly the inert "Haptic
-/// Feedback" toggle before this phase).
+/// Kích hoạt hai tính năng trong Notification Settings (Settings >
+/// NotificationSettingsWidget) dựa trên các cập nhật trực tiếp về số
+/// bước/số phút hoạt động/calo: "Goal Reminders" (nhắc nhở chỉ bằng văn bản
+/// khi một chỉ số vượt 90% mục tiêu trong ngày) và "Goal Completed" (rung
+/// hai nhịp kèm thông báo khi một chỉ số đạt 100%, trước giai đoạn này vốn
+/// là toggle "Haptic Feedback" không có tác dụng gì).
 ///
-/// Lives in the background service isolate (constructed once per
-/// `onStart()`, see `background_step_service.dart`) since that's the one
-/// place steps/active minutes/calories are computed continuously all day
-/// regardless of whether the UI is open - a reminder fired only while the
-/// app happens to be in the foreground would miss most real walks.
+/// Sống trong isolate của background service (được khởi tạo một lần mỗi
+/// `onStart()`, xem `background_step_service.dart`) vì đó là nơi duy nhất số
+/// bước/số phút hoạt động/calo được tính liên tục cả ngày bất kể UI có đang
+/// mở hay không - một lời nhắc chỉ bắn khi app tình cờ đang ở foreground sẽ
+/// bỏ lỡ phần lớn các lần đi bộ thực tế.
 class GoalNotificationsService {
   GoalNotificationsService();
 
   static const _remindersEnabledKey = 'goal_reminders_enabled';
   static const _completedEnabledKey = 'goal_completed_enabled';
 
-  /// A metric counts as "almost there" once it crosses this fraction of its
-  /// goal (and hasn't reached 100% yet) - the common "you're close" bar used
-  /// by most fitness apps' goal nudges.
+  /// Một chỉ số được tính là "sắp đạt" khi vượt qua tỉ lệ này so với mục tiêu
+  /// (và chưa đạt 100%) - ngưỡng "sắp xong rồi" thường thấy ở hầu hết các app
+  /// thể thao/sức khỏe khi nhắc mục tiêu.
   static const _almostThreshold = 0.9;
 
   static const _reminderChannelId = 'goal_reminders';
   static const _completedChannelId = 'goal_completed';
 
-  // Deliberately far from the background service's own persistent
-  // notification id (888, see background_step_service.dart) - Android scopes
-  // notification ids per (package, tag, id) with no tag used by either
-  // plugin, so a collision would silently replace the always-on tracking
-  // notification instead of showing a separate one.
+  // Cố tình đặt cách xa id thông báo thường trực của background service
+  // (888, xem background_step_service.dart) - Android gán phạm vi id thông
+  // báo theo (package, tag, id) mà không có plugin nào dùng tag, nên nếu
+  // trùng id sẽ âm thầm thay thế thông báo theo dõi luôn hiện thay vì hiển
+  // thị một thông báo riêng.
   static const _idStepsAlmost = 9001;
   static const _idActiveAlmost = 9002;
   static const _idCaloriesAlmost = 9003;
@@ -44,14 +44,15 @@ class GoalNotificationsService {
 
   final _notifications = FlutterLocalNotificationsPlugin();
 
-  /// Whether "Goal Reminders" is on. Device-wide, not per-account - matches
-  /// this app's existing precedent for notification-behavior flags (see
-  /// step_tracker.dart's history with its former device-wide explicit-pause
-  /// key), and keeps Settings' toggle load/save simple (no signed-in email
-  /// needed just to read a preference). Read from both the UI isolate
-  /// (Settings' toggle) and the background isolate (this class) - plain
-  /// SharedPreferences reads/writes are isolate-safe since both just talk to
-  /// the same underlying Android SharedPreferences file.
+  /// "Goal Reminders" có đang bật hay không. Áp dụng theo thiết bị, không
+  /// theo từng tài khoản - theo đúng tiền lệ đã có của app này với các cờ
+  /// hành vi thông báo (xem lịch sử step_tracker.dart với key tạm dừng tường
+  /// minh theo thiết bị trước đây), đồng thời giữ cho việc load/save toggle ở
+  /// Settings đơn giản (không cần email đăng nhập chỉ để đọc một preference).
+  /// Được đọc từ cả UI isolate (toggle ở Settings) lẫn background isolate
+  /// (class này) - việc đọc/ghi SharedPreferences thuần túy an toàn giữa các
+  /// isolate vì cả hai đều chỉ thao tác trên cùng một file SharedPreferences
+  /// của Android.
   static Future<bool> remindersEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_remindersEnabledKey) ?? true;
@@ -62,8 +63,8 @@ class GoalNotificationsService {
     await prefs.setBool(_remindersEnabledKey, value);
   }
 
-  /// Whether "Goal Completed" (vibration + notification on reaching a daily
-  /// goal) is on.
+  /// "Goal Completed" (rung + thông báo khi đạt mục tiêu trong ngày) có đang
+  /// bật hay không.
   static Future<bool> completedEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_completedEnabledKey) ?? true;
@@ -80,20 +81,20 @@ class GoalNotificationsService {
         '${date.day.toString().padLeft(2, '0')}';
   }
 
-  /// Call once per service lifetime, before the first [checkGoals].
+  /// Gọi một lần cho mỗi vòng đời service, trước lần [checkGoals] đầu tiên.
   Future<void> init() async {
     await _notifications.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
     );
-    // Both channels are created with enableVibration: false on purpose -
-    // "Goal Completed"'s buzz is fired explicitly below via the `vibration`
-    // package instead, since that gives an exact two-pulse pattern a
-    // channel's own single default vibration can't express, and channel
-    // vibration settings are locked in by Android the first time the
-    // channel id is used (never change afterward short of the user editing
-    // them in system settings) - so this has to be right from the start.
+    // Cả hai channel đều cố tình được tạo với enableVibration: false -
+    // tiếng rung của "Goal Completed" được bắn tường minh bên dưới qua
+    // package `vibration` thay thế, vì cách đó cho ra đúng pattern hai nhịp
+    // mà kiểu rung mặc định đơn lẻ của channel không thể hiện được, và cấu
+    // hình rung của channel bị Android khóa cứng ngay từ lần đầu channel id
+    // được dùng (không bao giờ đổi được nữa trừ khi người dùng tự sửa trong
+    // cài đặt hệ thống) - nên phải đúng ngay từ đầu.
     final androidPlugin = _notifications
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.createNotificationChannel(
@@ -116,18 +117,19 @@ class GoalNotificationsService {
     );
   }
 
-  /// Checks today's steps/active minutes/calories against their goals and
-  /// fires whichever of the two features just newly crossed its threshold.
-  /// Safe (and expected) to call on every single sensor update - each metric
-  /// only ever fires its "almost" or "completed" notification once per
-  /// account per day, tracked via a per-account, per-day flag pair cleared
-  /// the moment [accountKey]'s stored date stops matching today (mirrors
-  /// `StepTracker`'s own day-boundary reset pattern).
+  /// So sánh số bước/số phút hoạt động/calo hôm nay với mục tiêu và kích
+  /// hoạt tính năng nào trong hai tính năng vừa mới vượt ngưỡng. An toàn (và
+  /// được thiết kế) để gọi ở mọi lần cập nhật cảm biến - mỗi chỉ số chỉ bao
+  /// giờ bắn thông báo "almost" hoặc "completed" đúng một lần mỗi tài khoản
+  /// mỗi ngày, theo dõi bằng một cặp cờ theo từng tài khoản, từng ngày, được
+  /// xóa ngay khi ngày lưu của [accountKey] không còn khớp với hôm nay
+  /// (theo đúng kiểu reset theo ranh giới ngày của `StepTracker`).
   ///
-  /// [accountKey] should be the signed-in user's email (or a stable
-  /// fallback) - namespacing per-account, like the rest of this app's
-  /// per-account state, so one account's "already notified today" doesn't
-  /// suppress a different account's notification on a shared device.
+  /// [accountKey] nên là email của người dùng đã đăng nhập (hoặc một giá trị
+  /// dự phòng ổn định) - để phân vùng theo từng tài khoản, giống phần còn lại
+  /// của trạng thái theo tài khoản trong app này, để việc "đã thông báo hôm
+  /// nay" của tài khoản này không chặn mất thông báo của một tài khoản khác
+  /// trên cùng thiết bị dùng chung.
   Future<void> checkGoals({
     required String accountKey,
     required int steps,
@@ -209,9 +211,10 @@ class GoalNotificationsService {
     if (ratio >= 1.0) {
       if (prefs.getBool(completedKey) ?? false) return;
       await prefs.setBool(completedKey, true);
-      // Also marks "almost" as handled, so a lump delta that jumps straight
-      // past 100% (e.g. a backgrounded-resume lump - see StepTracker) never
-      // fires a now-redundant "almost there" reminder after the fact.
+      // Đồng thời đánh dấu "almost" đã xử lý, để một delta dồn cục nhảy
+      // thẳng qua mốc 100% (ví dụ delta dồn khi resume từ background - xem
+      // StepTracker) không bao giờ bắn một lời nhắc "sắp đạt" đã trở nên thừa
+      // sau khi mọi chuyện đã xảy ra.
       await prefs.setBool(almostKey, true);
       if (completedOn) await _showCompleted(completedId, label);
       return;
@@ -258,12 +261,13 @@ class GoalNotificationsService {
         ),
       ),
     );
-    // Explicit pattern rather than HapticFeedback.vibrate() (which triggers
-    // a single, brief, system "virtual key" tick - not length/pattern
-    // controllable and easily read as just one buzz, not two) or calling it
-    // twice in a row (same issue, plus no guaranteed gap between calls). The
-    // Vibrator API this package wraps also works independent of the device's
-    // "touch haptics" setting, unlike HapticFeedback.
+    // Dùng pattern tường minh thay vì HapticFeedback.vibrate() (chỉ tạo ra
+    // một nhịp rung "virtual key" ngắn của hệ thống - không điều khiển được
+    // độ dài/pattern và dễ bị cảm nhận như một tiếng rung chứ không phải
+    // hai) hoặc gọi nó hai lần liên tiếp (cùng vấn đề, thêm việc không đảm
+    // bảo có khoảng cách giữa hai lần gọi). API Vibrator mà package này bọc
+    // lại cũng hoạt động độc lập với cài đặt "touch haptics" của thiết bị,
+    // khác với HapticFeedback.
     if (await Vibration.hasVibrator()) {
       unawaited(Vibration.vibrate(pattern: const [0, 300, 200, 300]));
     }

@@ -33,18 +33,18 @@ public class User {
     private LocalDateTime updatedAt;
 
     /**
-     * True once the account's owner has proven they control {@link #email} - via an OTP code
-     * (email/password registration, see {@code AuthService.verifyEmail}) or implicitly (Google
-     * sign-in, which already verified the email on Google's side). Defaults true so any
-     * builder call site that doesn't set it explicitly (none should, going forward) fails
-     * open rather than locking an account out - the real false-by-default behavior for new
-     * email/password registrations is set explicitly in {@code AuthService.register}.
+     * True khi chủ tài khoản đã chứng minh họ kiểm soát {@link #email} - qua mã OTP (đăng ký
+     * bằng email/password, xem {@code AuthService.verifyEmail}) hoặc ngầm định (đăng nhập
+     * Google, vì Google đã xác thực email từ phía họ). Mặc định là true để bất kỳ nơi nào
+     * dùng builder mà không set giá trị này tường minh (từ giờ không nên có) sẽ fail open
+     * thay vì khóa account - hành vi false-mặc-định thật sự cho đăng ký email/password mới
+     * được set tường minh trong {@code AuthService.register}.
      */
     @Builder.Default
     @Column(name = "email_verified", nullable = false)
     private Boolean emailVerified = true;
 
-    /** Null except during the window between registering and verifying. */
+    /** Null trừ khi đang trong khoảng thời gian giữa lúc đăng ký và lúc xác thực. */
     @Column(name = "verification_code", length = 6)
     private String verificationCode;
 
@@ -52,11 +52,15 @@ public class User {
     private LocalDateTime verificationCodeExpiresAt;
 
     /**
-     * The new address a signed-in user has requested to change to, awaiting OTP confirmation
-     * (see {@code AuthService.requestEmailChange}/{@code confirmEmailChange}) - reuses {@link
-     * #verificationCode}/{@link #verificationCodeExpiresAt} for the code itself rather than
-     * adding more columns, since registration-verification and email-change are mutually
-     * exclusive per account. Null except mid-flow.
+     * Địa chỉ mới mà một user đã đăng nhập yêu cầu đổi sang, đang chờ xác nhận OTP (xem
+     * {@code AuthService.requestEmailChange}/{@code confirmEmailChange}) - tái sử dụng
+     * {@link #verificationCode}/{@link #verificationCodeExpiresAt} để lưu mã thay vì thêm
+     * cột mới, vì xác thực-đăng-ký và đổi-email loại trừ lẫn nhau trên cùng một account.
+     * Null trừ khi đang giữa luồng xử lý.
+     *
+     * <p>Quên mật khẩu (xem {@code AuthService.requestPasswordReset}/{@code resetPassword})
+     * cũng tái sử dụng hai cột mã này, với cùng lý do - một user đã đăng xuất đang reset mật
+     * khẩu và một user đã đăng nhập đang giữa luồng đổi email loại trừ lẫn nhau trong thực tế.
      */
     @Column(name = "pending_email")
     private String pendingEmail;

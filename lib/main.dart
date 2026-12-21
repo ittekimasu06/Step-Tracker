@@ -12,27 +12,27 @@ import './providers/theme_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Configuration only - doesn't touch permissions or start anything itself
-  // (see background_step_service.dart's doc), so safe this early.
+  // Chỉ là cấu hình - không đụng tới permission hay khởi chạy gì cả
+  // (xem doc của background_step_service.dart), nên an toàn khi gọi sớm.
   await initializeStepTrackingService();
 
   final authProvider = AuthProvider();
   final themeProvider = ThemeProvider();
-  // Restore any previously stored session/theme before the first frame, so
-  // the router's initial redirect and the active theme are already correct.
-  // Independent I/O (secure storage vs. SharedPreferences), so run them
-  // together rather than sequentially.
+  // Khôi phục session/theme đã lưu trước đó trước frame đầu tiên, để redirect
+  // ban đầu của router và theme đang dùng đã đúng ngay từ đầu. Đây là hai
+  // I/O độc lập (secure storage vs. SharedPreferences), nên chạy song song
+  // thay vì tuần tự.
   await Future.wait([authProvider.initialize(), themeProvider.initialize()]);
   final router = buildAppRouter(authProvider);
 
   bool hasShownError = false;
 
-  // Custom error handling - DO NOT REMOVE
+  // Xử lý lỗi tùy chỉnh - KHÔNG XÓA
   ErrorWidget.builder = (FlutterErrorDetails details) {
     if (!hasShownError) {
       hasShownError = true;
 
-      // Reset flag after 3 seconds to allow error widget on new screens
+      // Reset flag sau vài giây để cho phép hiện error widget ở các screen mới
       Future.delayed(Duration(seconds: 5), () {
         hasShownError = false;
       });
@@ -42,7 +42,7 @@ void main() async {
     return SizedBox.shrink();
   };
 
-  // Device orientation lock - DO NOT REMOVE
+  // Khóa hướng màn hình - KHÔNG XÓA
   Future.wait([
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
   ]).then((value) {
@@ -78,10 +78,10 @@ class MyApp extends StatelessWidget {
         ],
         child: Sizer(
           builder: (context, orientation, screenType) {
-            // This `context` is a descendant of the MultiProvider above -
-            // the outer MyApp.build `context` parameter is NOT, and reading
-            // ThemeProvider with that one instead would throw
-            // ProviderNotFoundException at runtime.
+            // `context` này là descendant của MultiProvider ở trên -
+            // còn tham số `context` của MyApp.build bên ngoài thì KHÔNG phải,
+            // nếu dùng context đó để đọc ThemeProvider sẽ ném
+            // ProviderNotFoundException lúc runtime.
             final themeMode = context.watch<ThemeProvider>().themeMode;
             return MaterialApp.router(
               title: 'steptrack',

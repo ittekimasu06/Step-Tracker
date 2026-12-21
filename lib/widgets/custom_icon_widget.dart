@@ -14,9 +14,7 @@ class CustomIconWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Map of available icons
     final Map<String, IconData> iconMap = {
-      // A
       'abc': Icons.abc,
       'abc_outlined': Icons.abc_outlined,
       'abc_rounded': Icons.abc_rounded,
@@ -674,7 +672,6 @@ class CustomIconWidget extends StatelessWidget {
       'av_timer_rounded': Icons.av_timer_rounded,
       'av_timer_sharp': Icons.av_timer_sharp,
 
-      // B
       'baby_changing_station': Icons.baby_changing_station,
       'baby_changing_station_outlined': Icons.baby_changing_station_outlined,
       'baby_changing_station_rounded': Icons.baby_changing_station_rounded,
@@ -1110,7 +1107,6 @@ class CustomIconWidget extends StatelessWidget {
       'business_rounded': Icons.business_rounded,
       'business_sharp': Icons.business_sharp,
 
-      // C
       'cabin': Icons.cabin,
       'cabin_outlined': Icons.cabin_outlined,
       'cabin_rounded': Icons.cabin_rounded,
@@ -1846,7 +1842,6 @@ class CustomIconWidget extends StatelessWidget {
       'cyclone_rounded': Icons.cyclone_rounded,
       'cyclone_sharp': Icons.cyclone_sharp,
 
-      // D
       'dangerous': Icons.dangerous,
       'dangerous_outlined': Icons.dangerous_outlined,
       'dangerous_rounded': Icons.dangerous_rounded,
@@ -2370,7 +2365,6 @@ class CustomIconWidget extends StatelessWidget {
       'dynamic_form_rounded': Icons.dynamic_form_rounded,
       'dynamic_form_sharp': Icons.dynamic_form_sharp,
 
-      // E
       'e_mobiledata': Icons.e_mobiledata,
       'e_mobiledata_outlined': Icons.e_mobiledata_outlined,
       'e_mobiledata_rounded': Icons.e_mobiledata_rounded,
@@ -2715,7 +2709,6 @@ class CustomIconWidget extends StatelessWidget {
       'extension_rounded': Icons.extension_rounded,
       'extension_sharp': Icons.extension_sharp,
 
-      // F
       'face': Icons.face,
       'face_2': Icons.face_2,
       'face_2_outlined': Icons.face_2_outlined,
@@ -3388,7 +3381,6 @@ class CustomIconWidget extends StatelessWidget {
       'functions_rounded': Icons.functions_rounded,
       'functions_sharp': Icons.functions_sharp,
 
-      // G
       'g_mobiledata': Icons.g_mobiledata,
       'g_mobiledata_outlined': Icons.g_mobiledata_outlined,
       'g_mobiledata_rounded': Icons.g_mobiledata_rounded,
@@ -3562,7 +3554,6 @@ class CustomIconWidget extends StatelessWidget {
       'h_plus_mobiledata_rounded': Icons.h_plus_mobiledata_rounded,
       'h_plus_mobiledata_sharp': Icons.h_plus_mobiledata_sharp,
 
-      // H
       'hail': Icons.hail,
       'hail_outlined': Icons.hail_outlined,
       'hail_rounded': Icons.hail_rounded,
@@ -3857,7 +3848,6 @@ class CustomIconWidget extends StatelessWidget {
       'hvac_rounded': Icons.hvac_rounded,
       'hvac_sharp': Icons.hvac_sharp,
 
-      // I
       'ice_skating': Icons.ice_skating,
       'ice_skating_outlined': Icons.ice_skating_outlined,
       'ice_skating_rounded': Icons.ice_skating_rounded,
@@ -4013,7 +4003,6 @@ class CustomIconWidget extends StatelessWidget {
       'iso_rounded': Icons.iso_rounded,
       'iso_sharp': Icons.iso_sharp,
 
-      // J
       'javascript': Icons.javascript,
       'javascript_outlined': Icons.javascript_outlined,
       'javascript_rounded': Icons.javascript_rounded,
@@ -4041,7 +4030,6 @@ class CustomIconWidget extends StatelessWidget {
       'kayaking_rounded': Icons.kayaking_rounded,
       'kayaking_sharp': Icons.kayaking_sharp,
 
-      // K
       'kebab_dining': Icons.kebab_dining,
       'kebab_dining_outlined': Icons.kebab_dining_outlined,
       'kebab_dining_rounded': Icons.kebab_dining_rounded,
@@ -4158,7 +4146,6 @@ class CustomIconWidget extends StatelessWidget {
       'kitesurfing_rounded': Icons.kitesurfing_rounded,
       'kitesurfing_sharp': Icons.kitesurfing_sharp,
 
-      // L
       'label': Icons.label,
       'label_important': Icons.label_important,
       'label_important_outline': Icons.label_important_outline,
@@ -4602,7 +4589,6 @@ class CustomIconWidget extends StatelessWidget {
       'lyrics_rounded': Icons.lyrics_rounded,
       'lyrics_sharp': Icons.lyrics_sharp,
 
-      // M
       'macro_off': Icons.macro_off,
       'macro_off_outlined': Icons.macro_off_outlined,
       'macro_off_rounded': Icons.macro_off_rounded,
@@ -5045,7 +5031,6 @@ class CustomIconWidget extends StatelessWidget {
       'my_location_rounded': Icons.my_location_rounded,
       'my_location_sharp': Icons.my_location_sharp,
 
-      // N
       'nat': Icons.nat,
       'nat_outlined': Icons.nat_outlined,
       'nat_rounded': Icons.nat_rounded,
@@ -5355,7 +5340,6 @@ class CustomIconWidget extends StatelessWidget {
       'numbers_rounded': Icons.numbers_rounded,
       'numbers_sharp': Icons.numbers_sharp,
 
-      // O
       'offline_bolt': Icons.offline_bolt,
       'offline_bolt_outlined': Icons.offline_bolt_outlined,
       'offline_bolt_rounded': Icons.offline_bolt_rounded,
@@ -5462,7 +5446,6 @@ class CustomIconWidget extends StatelessWidget {
       'padding_rounded': Icons.padding_rounded,
       'padding_sharp': Icons.padding_sharp,
 
-      // P
       'pages': Icons.pages,
       'pages_outlined': Icons.pages_outlined,
       'pages_rounded': Icons.pages_rounded,
@@ -6163,7 +6146,6 @@ class CustomIconWidget extends StatelessWidget {
       'qr_code_scanner_sharp': Icons.qr_code_scanner_sharp,
       'qr_code_sharp': Icons.qr_code_sharp,
 
-      // Q
       'qr_code_2': Icons.qr_code_2,
       'qr_code_2_outlined': Icons.qr_code_2_outlined,
       'qr_code_2_rounded': Icons.qr_code_2_rounded,
@@ -6217,7 +6199,6 @@ class CustomIconWidget extends StatelessWidget {
       'quora_rounded': Icons.quora_rounded,
       'quora_sharp': Icons.quora_sharp,
 
-      // R
       'r_mobiledata': Icons.r_mobiledata,
       'r_mobiledata_outlined': Icons.r_mobiledata_outlined,
       'r_mobiledata_rounded': Icons.r_mobiledata_rounded,
@@ -6596,7 +6577,6 @@ class CustomIconWidget extends StatelessWidget {
       'rv_hookup_rounded': Icons.rv_hookup_rounded,
       'rv_hookup_sharp': Icons.rv_hookup_sharp,
 
-      // S
       'safety_check': Icons.safety_check,
       'safety_check_outlined': Icons.safety_check_outlined,
       'safety_check_rounded': Icons.safety_check_rounded,
@@ -7830,7 +7810,6 @@ class CustomIconWidget extends StatelessWidget {
       'system_update_tv_rounded': Icons.system_update_tv_rounded,
       'system_update_tv_sharp': Icons.system_update_tv_sharp,
 
-      // T
       'tab': Icons.tab,
       'tab_outlined': Icons.tab_outlined,
       'tab_rounded': Icons.tab_rounded,
@@ -8348,7 +8327,6 @@ class CustomIconWidget extends StatelessWidget {
       'type_specimen_rounded': Icons.type_specimen_rounded,
       'type_specimen_sharp': Icons.type_specimen_sharp,
 
-      // U
       'u_turn_left': Icons.u_turn_left,
       'u_turn_left_outlined': Icons.u_turn_left_outlined,
       'u_turn_left_rounded': Icons.u_turn_left_rounded,
@@ -8426,7 +8404,6 @@ class CustomIconWidget extends StatelessWidget {
       'usb_rounded': Icons.usb_rounded,
       'usb_sharp': Icons.usb_sharp,
 
-      // V
       'vaccines': Icons.vaccines,
       'vaccines_outlined': Icons.vaccines_outlined,
       'vaccines_rounded': Icons.vaccines_rounded,
@@ -8689,7 +8666,6 @@ class CustomIconWidget extends StatelessWidget {
       'vrpano_rounded': Icons.vrpano_rounded,
       'vrpano_sharp': Icons.vrpano_sharp,
 
-      // W
       'wallet': Icons.wallet,
       'wallet_giftcard': Icons.wallet_giftcard,
       'wallet_giftcard_outlined': Icons.wallet_giftcard_outlined,
@@ -8984,7 +8960,6 @@ class CustomIconWidget extends StatelessWidget {
       'wysiwyg_rounded': Icons.wysiwyg_rounded,
       'wysiwyg_sharp': Icons.wysiwyg_sharp,
 
-      // X-Z
       'yard': Icons.yard,
       'yard_outlined': Icons.yard_outlined,
       'yard_rounded': Icons.yard_rounded,
@@ -9011,7 +8986,6 @@ class CustomIconWidget extends StatelessWidget {
       'zoom_out_sharp': Icons.zoom_out_sharp,
     };
 
-    // Check if the icon exists
     if (iconMap.containsKey(iconName)) {
       return Icon(
         iconMap[iconName],
@@ -9020,7 +8994,6 @@ class CustomIconWidget extends StatelessWidget {
         semanticLabel: iconName,
       );
     } else {
-      // Return a fallback icon
       return Icon(
         Icons.help_outline,
         size: size,

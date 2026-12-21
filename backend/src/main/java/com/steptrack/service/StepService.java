@@ -136,8 +136,9 @@ public class StepService {
         return mapHourlyToResponse(hourlyStepsRepository.save(row));
     }
 
-    /** Once daily, deletes hourly detail older than the trailing 7-day retention window (today
-     * back 6 days) - the daily totals in {@link DailySteps} are unaffected and kept forever. */
+    /** Mỗi ngày một lần, xóa dữ liệu chi tiết theo giờ cũ hơn cửa sổ lưu trữ 7 ngày gần nhất
+     * (hôm nay lùi lại 6 ngày) - tổng số bước theo ngày trong {@link DailySteps} không bị
+     * ảnh hưởng và được giữ lại vĩnh viễn. */
     @Scheduled(cron = "0 0 3 * * *")
     @Transactional
     public void purgeOldHourlyData() {
@@ -172,9 +173,10 @@ public class StepService {
     }
 
     /**
-     * @return the signed-in user's email, or null if nobody is signed in. Anonymous
-     *         authentication counts as signed out - {@code isAuthenticated()} is true for
-     *         an {@link AnonymousAuthenticationToken}, whose name is "anonymousUser".
+     * @return email của user đang đăng nhập, hoặc null nếu không ai đăng nhập. Xác thực ẩn
+     *         danh (anonymous) được tính là chưa đăng nhập - {@code isAuthenticated()} vẫn
+     *         trả về true đối với một {@link AnonymousAuthenticationToken}, có tên là
+     *         "anonymousUser".
      */
     public String getCurrentUserEmail() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

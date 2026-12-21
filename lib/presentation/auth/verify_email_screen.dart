@@ -8,12 +8,11 @@ import '../../providers/auth_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 
-/// Reached after registering (see RegisterScreen) or after a login attempt
-/// the backend rejected specifically for an unverified email (see
-/// LoginScreen) - [AuthProvider.pendingVerificationEmail] names which case.
-/// Visually matches LoginScreen/RegisterScreen's conventions; no existing
-/// OTP-box UI anywhere in this app to match instead, so a single 6-digit
-/// text field is enough for v1.
+/// Được điều hướng tới sau khi đăng ký (xem RegisterScreen) hoặc sau một lần đăng nhập
+/// bị backend từ chối cụ thể vì email chưa xác minh (xem LoginScreen) -
+/// [AuthProvider.pendingVerificationEmail] cho biết đang ở trường hợp nào.
+/// Giao diện theo đúng quy ước của LoginScreen/RegisterScreen; trong app chưa có UI
+/// dạng OTP-box nào khác để làm theo, nên một text field 6 chữ số đơn giản là đủ cho v1.
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key});
 
@@ -41,9 +40,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final auth = context.read<AuthProvider>();
     final success = await auth.verifyEmail(_codeController.text.trim());
     if (success && mounted) {
-      // Same settled-before-notify ordering LoginScreen/RegisterScreen rely
-      // on - auth.profileCompleted is already correct by the time verifyEmail
-      // returns, no async gap for the router's own redirect to race ahead of.
+      // Cùng thứ tự "settled trước khi notify" mà LoginScreen/RegisterScreen đang
+      // dựa vào - auth.profileCompleted đã đúng giá trị ngay khi verifyEmail trả
+      // về, không có khoảng hở async nào để redirect của router chạy trước.
       context.go(
         auth.profileCompleted
             ? AppRoutes.activityDashboardScreen
@@ -80,8 +79,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final auth = context.watch<AuthProvider>();
     final email = auth.pendingVerificationEmail;
 
-    // Reaching this screen with nothing pending (e.g. a stale back-navigation)
-    // has nowhere useful to go but back to sign-in.
+    // Nếu vào được màn hình này mà không có gì đang pending (ví dụ do back-navigation
+    // bị stale) thì không còn nơi nào hữu ích để đi ngoài quay lại sign-in.
     if (email == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.go(AppRoutes.loginScreen);

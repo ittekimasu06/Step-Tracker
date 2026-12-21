@@ -22,8 +22,8 @@ class FriendsScreen extends StatefulWidget {
 class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserver {
   static const _minQueryLength = 3;
 
-  // 0 = Connect, 1 = Leaderboard, 2 = Friends - Friends stays the default
-  // landing view, matching this screen's pre-redesign default.
+  // 0 = Connect, 1 = Leaderboard, 2 = Friends - Friends là màn hình mặc định
+  // khi vào, khớp với mặc định của màn hình này trước khi thiết kế lại.
   int _selectedTab = 2;
 
   bool _loadingFriends = true;
@@ -39,13 +39,13 @@ class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserv
   bool _searching = false;
   String? _searchError;
 
-  // Tracks the keyboard's last-known open/closed state (inferred from
-  // viewInsets.bottom - see didChangeMetrics) so the search field's focus
-  // can be dropped the moment the keyboard closes by any means other than
-  // tapping outside it (system back button, swipe-down-to-dismiss) - Flutter
-  // doesn't close a TextField's logical focus just because the on-screen
-  // keyboard hid, so without this the field is left showing its focused
-  // (blue-bordered, blinking-cursor) state with no keyboard visible.
+  // Theo dõi trạng thái đóng/mở gần nhất của bàn phím (suy ra từ
+  // viewInsets.bottom - xem didChangeMetrics) để focus của ô tìm kiếm có thể
+  // bị bỏ ngay khi bàn phím đóng bằng bất kỳ cách nào khác ngoài việc chạm ra
+  // ngoài ô đó (nút back hệ thống, vuốt xuống để ẩn) - Flutter không tự bỏ
+  // focus logic của TextField chỉ vì bàn phím trên màn hình đã ẩn, nên nếu
+  // không có dòng này, ô tìm kiếm vẫn hiển thị trạng thái đang focus (viền
+  // xanh, con trỏ nhấp nháy) dù không còn bàn phím hiển thị.
   bool _keyboardWasVisible = false;
 
   bool _loadingDiscover = true;
@@ -64,10 +64,10 @@ class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserv
     _loadFeed();
   }
 
-  /// Fires on every screen-metrics change, including the keyboard opening/
-  /// closing (it resizes the view) - see [_keyboardWasVisible]'s doc for why
-  /// this is the only reliable way to notice a keyboard dismissed by means
-  /// other than tapping outside the field.
+  /// Được gọi mỗi khi các thông số màn hình thay đổi, bao gồm cả lúc bàn
+  /// phím mở/đóng (vì nó làm thay đổi kích thước view) - xem phần ghi chú
+  /// của [_keyboardWasVisible] để biết tại sao đây là cách đáng tin cậy duy
+  /// nhất để nhận biết bàn phím bị đóng bằng cách khác ngoài chạm ra ngoài ô.
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
@@ -150,8 +150,8 @@ class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserv
   Future<void> _toggleLike(Map<String, dynamic> post) async {
     final postId = post['id'] as String;
     final likedByMe = post['likedByMe'] as bool? ?? false;
-    // Optimistic update - a like/unlike should feel instant, and a failure is rare/low-stakes
-    // enough to just revert via a full reload rather than tracking a pending-undo state.
+    // Optimistic update - thao tác like/unlike cần có cảm giác tức thì, và lỗi xảy ra hiếm/
+    // không nghiêm trọng nên chỉ cần revert bằng cách tải lại toàn bộ thay vì theo dõi trạng thái pending-undo.
     setState(() {
       post['likedByMe'] = !likedByMe;
       post['likeCount'] = (post['likeCount'] as int? ?? 0) + (likedByMe ? -1 : 1);
@@ -230,11 +230,11 @@ class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserv
       onRefresh: () async {
         await Future.wait([_loadFriends(), _loadLeaderboard(), _loadDiscover(), _loadFeed()]);
       },
-      // Web only - the header stays a full-bleed row outside the scroll view
-      // (SliverConstrainedCrossAxis only caps a sliver's width, it doesn't
-      // center it - a separate Column is what actually centers the capped
-      // body), while mobile keeps its original single-CustomScrollView layout
-      // with the header as its first sliver, untouched.
+      // Chỉ áp dụng cho web - header vẫn là một hàng tràn viền nằm ngoài scroll view
+      // (SliverConstrainedCrossAxis chỉ giới hạn chiều rộng của sliver chứ không
+      // căn giữa nó - một Column riêng mới thực sự căn giữa phần nội dung bị giới hạn),
+      // trong khi mobile vẫn giữ nguyên layout CustomScrollView ban đầu với
+      // header là sliver đầu tiên, không thay đổi.
       child: kIsWeb
           ? Column(
               children: [
@@ -255,10 +255,10 @@ class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserv
     );
     return Scaffold(
       body: GestureDetector(
-        // Tapping anywhere that isn't the search field itself (or another
-        // focusable control) dismisses the keyboard and drops the field's
-        // focus - translucent so it doesn't swallow taps meant for buttons/
-        // list rows underneath, it just also runs this before them.
+        // Chạm vào bất kỳ đâu không phải ô tìm kiếm (hoặc control có thể focus khác)
+        // sẽ ẩn bàn phím và bỏ focus của ô - dùng translucent để không nuốt mất
+        // các thao tác chạm dành cho nút/dòng danh sách bên dưới, nó chỉ chạy
+        // thêm hành động này trước khi các thao tác đó được xử lý.
         behavior: HitTestBehavior.translucent,
         onTap: () => _searchFocusNode.unfocus(),
         child: SafeArea(bottom: false, child: refresh),
@@ -397,10 +397,10 @@ class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserv
     );
   }
 
-  /// Plain text labels with a bottom-border underline on the selected tab -
-  /// per the mockup, not the filled pill-button style used for the
-  /// day/week/month sub-toggle inside the Leaderboard tab or the
-  /// Sent/Received toggle on the Requests screen.
+  /// Nhãn dạng text đơn giản với gạch chân ở dưới cho tab đang chọn -
+  /// theo đúng mockup, không dùng kiểu pill-button được tô màu như
+  /// sub-toggle day/week/month trong tab Leaderboard hay toggle
+  /// Sent/Received trên màn hình Requests.
   Widget _buildTabRow() {
     return Row(
       children: [
@@ -416,11 +416,11 @@ class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserv
     return GestureDetector(
       onTap: () {
         setState(() => _selectedTab = index);
-        // Refetch every time Leaderboard is opened (including re-tapping it
-        // while already selected) rather than relying on whatever was cached
-        // from the last fetch - friends' step counts change continuously
-        // throughout the day, so a stale ranking is the norm, not the
-        // exception, without this.
+        // Luôn fetch lại mỗi khi tab Leaderboard được mở (kể cả khi chạm lại
+        // tab đang được chọn) thay vì dùng dữ liệu đã cache từ lần fetch trước -
+        // số bước của bạn bè thay đổi liên tục trong ngày, nên nếu không làm
+        // vậy, bảng xếp hạng bị cũ sẽ là chuyện thường xuyên chứ không phải
+        // ngoại lệ.
         if (index == 1) _loadLeaderboard();
       },
       behavior: HitTestBehavior.opaque,

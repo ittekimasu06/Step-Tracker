@@ -1,0 +1,18 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[yscale=-1]
+\node[actorbox, minimum width=2.8cm] (p0) at (0.00,0) {Ứng dụng};
+\draw[dashed, black!50] (0.00,0.55) -- (0.00,9.44);
+\node[actorbox, minimum width=2.8cm] (p1) at (3.60,0) {Máy chủ};
+\draw[dashed, black!50] (3.60,0.55) -- (3.60,9.44);
+\node[actorbox, minimum width=2.8cm] (p2) at (7.20,0) {CSDL};
+\draw[dashed, black!50] (7.20,0.55) -- (7.20,9.44);
+\draw[-{Latex[length=2.2mm]}, thick] (0.00,1.50) -- node[arrlbl, above]{PUT /steps/{date}/hours\\(kèm thời điểm đóng/mở app)} (3.60,1.50);
+\draw[thick, -{Latex[length=2.2mm]}] (3.60,2.45) -- (4.90,2.45) -- node[arrlbl, right, text width=3.2cm]{Tính khoảng thời gian\\ứng dụng đã đóng} (4.90,3.05) -- (3.60,3.05);
+\node[note, text width=9.2cm] at (3.60,5.27) {Dưới 2 giờ: phân bổ số bước theo tỉ lệ thời gian vào từng giờ đã trôi qua. Trên 2 giờ: cộng dồn toàn bộ vào giờ mở lại ứng dụng.};
+\draw[-{Latex[length=2.2mm]}, thick] (3.60,6.48) -- node[arrlbl, above]{Upsert hourly\_steps\\cho từng giờ liên quan} (7.20,6.48);
+\draw[dashed, -{Latex[length=2mm]}, black!70] (7.20,7.43) -- node[arrlbl, above]{OK} (3.60,7.43);
+\draw[dashed, -{Latex[length=2mm]}, black!70] (3.60,8.38) -- node[arrlbl, above]{200 OK} (0.00,8.38);
+\end{tikzpicture}
+\end{document}

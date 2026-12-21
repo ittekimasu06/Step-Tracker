@@ -10,13 +10,13 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * A frozen snapshot of one user's progress on {@code postDate}, shared to their friends'
- * Connect feed. Deliberately stores both the numerator ({@code stepCount}/{@code
- * activeMinutes}/{@code calorieCount}) and the denominator ({@code stepGoal}/{@code
- * activeMinutesGoal}/{@code calorieGoal}) as they were at share time, rather than a live
- * reference to the day's {@link DailySteps} row and the user's current profile goals - a
- * goal changed later, or more steps walked later that same day, must never silently reshape
- * an already-shared post (see {@code PostService.createPost}).
+ * Một bản chụp (snapshot) cố định tiến độ của một user tại {@code postDate}, được chia sẻ
+ * lên feed Connect của bạn bè. Cố ý lưu cả tử số ({@code stepCount}/{@code
+ * activeMinutes}/{@code calorieCount}) lẫn mẫu số ({@code stepGoal}/{@code
+ * activeMinutesGoal}/{@code calorieGoal}) đúng tại thời điểm chia sẻ, thay vì tham chiếu
+ * trực tiếp đến hàng {@link DailySteps} của ngày đó và goal hiện tại trong profile - việc
+ * đổi goal sau đó, hoặc đi thêm bước trong cùng ngày, không được âm thầm làm thay đổi một
+ * post đã chia sẻ (xem {@code PostService.createPost}).
  */
 @Entity
 @Table(name = "posts")

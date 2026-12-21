@@ -72,9 +72,9 @@ class _AppNavigationState extends State<AppNavigation> {
         targetBranch != 3 &&
         SettingsDirtyState.instance.value;
 
-    // The tab highlight and goBranch must both wait on the dialog's result,
-    // not happen before it - otherwise the highlight visibly jumps to the
-    // new tab and jumps back on Cancel.
+    // Cả highlight của tab và goBranch đều phải chờ kết quả của dialog, chứ
+    // không được xảy ra trước đó - nếu không highlight sẽ nhảy ngay sang tab
+    // mới rồi lại nhảy về nếu người dùng nhấn Cancel.
     if (leavingDirtySettings) {
       final discard = await _confirmDiscardSettingsDialog();
       if (discard != true) return;

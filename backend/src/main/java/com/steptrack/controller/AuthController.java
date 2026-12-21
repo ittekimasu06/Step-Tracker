@@ -1,10 +1,12 @@
 package com.steptrack.controller;
 
 import com.steptrack.dto.AuthResponse;
+import com.steptrack.dto.ForgotPasswordRequest;
 import com.steptrack.dto.GoogleAuthRequest;
 import com.steptrack.dto.LoginRequest;
 import com.steptrack.dto.RegisterRequest;
 import com.steptrack.dto.ResendVerificationRequest;
+import com.steptrack.dto.ResetPasswordRequest;
 import com.steptrack.dto.VerifyEmailRequest;
 import com.steptrack.security.GoogleTokenVerifier;
 import com.steptrack.service.AuthService;
@@ -136,6 +138,46 @@ public class AuthController {
         }
     }
 
+    /**
+     * Luôn trả về 200 với cùng một thông báo chung, bất kể email trong [request] đã đăng ký
+     * hay đang trong thời gian cooldown - xem {@link AuthService#requestPasswordReset}.
+     */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<AuthResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.requestPasswordReset(request.getEmail());
+        logger.info("Password reset requested for: {}", request.getEmail());
+        return ResponseEntity.ok(AuthResponse.builder()
+                .email(request.getEmail())
+                .message("If an account exists for this email, a reset code has been sent")
+                .build());
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<AuthResponse> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        try {
+            String token = authService.resetPassword(
+                    request.getEmail(), request.getCode(), request.getNewPassword(), request.getNewPasswordConfirm());
+            logger.info("Password reset completed for: {}", request.getEmail());
+            return ResponseEntity.ok(AuthResponse.builder()
+                    .token(token)
+                    .email(request.getEmail())
+                    .message("Password reset successful")
+                    .build());
+        } catch (IllegalArgumentException e) {
+            logger.warn("Password reset failed for {}: {}", request.getEmail(), e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(AuthResponse.builder()
+                            .message(e.getMessage())
+                            .build());
+        } catch (Exception e) {
+            logger.error("Unexpected error during password reset", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(AuthResponse.builder()
+                            .message("Password reset failed")
+                            .build());
+        }
+    }
+
     @PostMapping("/google")
     public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleAuthRequest request) {
         try {
@@ -146,10 +188,8 @@ public class AuthController {
                             .build());
             }
 
-            // Verify Google ID token and extract email
             String email = googleTokenVerifier.verifyAndExtractEmail(request.getIdToken());
-            
-            // Create or authenticate user
+
             String token = authService.loginWithGoogle(email);
             
             return ResponseEntity.ok(AuthResponse.builder()

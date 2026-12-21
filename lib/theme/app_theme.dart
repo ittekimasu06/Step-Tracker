@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Brand metric colors - deliberately the SAME in light and dark; accent
-  // colors don't invert, only neutrals do.
+  // Màu metric thương hiệu - cố tình giữ NGUYÊN ở cả light và dark; các màu
+  // accent không đảo ngược, chỉ các màu neutral mới đảo.
   static const Color stepsGreen = Color(0xFF4CAF50);
   static const Color stepsGreenDim = Color(0xFF1B5E20);
   static const Color activeBlue = Color(0xFF2196F3);
@@ -12,53 +12,51 @@ class AppTheme {
   static const Color caloriesPurpleDim = Color(0xFF4A148C);
   static const Color totalOrange = Color(0xFFFF9800);
 
-  // Dark surfaces
   static const Color backgroundDark = Color(0xFF0A0A0A);
   static const Color surfaceDark = Color(0xFF1A1A1A);
   static const Color surfaceVariantDark = Color(0xFF242424);
   static const Color surfaceElevatedDark = Color(0xFF2C2C2C);
 
-  // Light surfaces
   static const Color backgroundLight = Color(0xFFF5F5F5);
   static const Color surfaceLight = Color(0xFFFFFFFF);
   static const Color surfaceVariantLight = Color(0xFFECECEC);
   static const Color surfaceElevatedLight = Color(0xFFFFFFFF);
 
-  // Danger/error - NOT a mechanical inversion of the dark value (CF6679 is a
-  // hue-bearing color tuned for contrast against near-black, not a neutral
-  // gray) - this is Material's own light-theme error convention.
+  // Danger/error - KHÔNG phải đảo ngược cơ học từ giá trị dark (CF6679 là
+  // một màu có hue được tinh chỉnh để tương phản với màu gần đen, không phải
+  // màu xám neutral) - đây là quy ước error của light-theme trong Material.
   static const Color _errorDark = Color(0xFFCF6679);
   static const Color _errorLight = Color(0xFFB3261E);
 
-  /// Bright body text, one step down from `colorScheme.onSurface`. No
-  /// existing Material role matches this shade - was `0xFFCCCCCC`.
+  /// Body text sáng, kém một bậc so với `colorScheme.onSurface`. Không có
+  /// role Material nào sẵn có khớp với tông màu này - trước đây là `0xFFCCCCCC`.
   static Color textBright(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
           ? const Color(0xFFCCCCCC)
           : const Color(0xFF404040);
 
-  /// Muted/secondary text - the most common "description" gray. Was `0xFF888888`.
+  /// Text muted/secondary - màu xám "description" phổ biến nhất. Trước đây là `0xFF888888`.
   static Color textSecondary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
           ? const Color(0xFF888888)
           : const Color(0xFF6B6B6B);
 
-  /// Dim icon/label color, one step past [textSecondary]. Was `0xFF666666`.
+  /// Màu icon/label mờ, kém hơn một bậc so với [textSecondary]. Trước đây là `0xFF666666`.
   static Color textMuted(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
           ? const Color(0xFF666666)
           : const Color(0xFF9A9A9A);
 
-  /// Disabled/empty-state icon color, least emphasis. Was `0xFF444444`.
+  /// Màu icon cho trạng thái disabled/empty-state, nhấn mạnh ít nhất. Trước đây là `0xFF444444`.
   static Color textDisabled(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
           ? const Color(0xFF444444)
           : const Color(0xFFBDBDBD);
 
-  /// A white-alpha overlay (subtle border/fill) reads correctly on a dark
-  /// surface but disappears (white-on-white) on a light one. Flips to a
-  /// black-alpha overlay in light mode so the same visual effect survives
-  /// the theme switch.
+  /// Một overlay white-alpha (border/fill tinh tế) hiển thị đúng trên surface
+  /// tối nhưng biến mất (white-on-white) trên surface sáng. Chuyển sang
+  /// overlay black-alpha ở light mode để cùng một hiệu ứng thị giác vẫn giữ
+  /// được khi đổi theme.
   static Color overlay(BuildContext context, int alpha) =>
       Theme.of(context).brightness == Brightness.dark
           ? Colors.white.withAlpha(alpha)

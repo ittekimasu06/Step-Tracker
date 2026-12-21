@@ -10,14 +10,13 @@ import java.util.UUID;
 public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> {
 
     /**
-     * Friend search: matches non-null {@code fullName}s containing {@code query}
-     * (case-insensitive), excluding the caller, capped at 20 results - see
-     * {@code FriendshipService} for why (unthrottled name search would let any
-     * authenticated user enumerate the whole user base).
+     * Tìm bạn bè: khớp các {@code fullName} khác null có chứa {@code query} (không phân
+     * biệt hoa/thường), loại trừ caller, giới hạn tối đa 20 kết quả (tìm tên không giới hạn
+     * sẽ cho phép bất kỳ user đã đăng nhập nào liệt kê toàn bộ user base).
      */
     List<UserProfile> findTop20ByFullNameContainingIgnoreCaseAndIdNot(String query, UUID selfId);
 
-    /** Connect tab's "discover" row - the 20 most recently created profiles besides the caller's. */
+    /** Hàng "discover" của tab Connect - 20 profile được tạo gần đây nhất ngoài trừ caller. */
     List<UserProfile> findTop20ByIdNotOrderByCreatedAtDesc(UUID selfId);
 
     boolean existsByUsernameIgnoreCase(String username);

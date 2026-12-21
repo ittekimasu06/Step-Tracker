@@ -12,10 +12,10 @@ import java.util.UUID;
 public interface PostRepository extends JpaRepository<Post, UUID> {
 
     /**
-     * The Connect feed query - {@code userIds} is always the caller's own id plus their
-     * accepted friends' ids (derived the same way {@code FriendshipService.getLeaderboard}
-     * derives its participant list), so a post is only ever visible to the people it was
-     * actually shared with.
+     * Query cho feed Connect - {@code userIds} luôn là id của chính caller cộng với id của
+     * các bạn bè đã accepted (được suy ra theo cùng cách mà
+     * {@code FriendshipService.getLeaderboard} suy ra danh sách participant), nhờ đó một
+     * post chỉ hiển thị cho đúng những người nó thực sự được chia sẻ tới.
      */
     Page<Post> findByUserIdInOrderByCreatedAtDesc(List<UUID> userIds, Pageable pageable);
 }

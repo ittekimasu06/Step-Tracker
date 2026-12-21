@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
 
-/// Whether Settings' global-Save section (Goals/Units/Notifications - not
-/// Profile, which is self-contained with its own inline Save, and not
-/// Appearance, which already persists instantly via [ThemeProvider] rather
-/// than waiting for Save) has changes not yet committed.
+/// Phần Save toàn cục của Settings (Goals/Units/Notifications - không gồm
+/// Profile, vốn tự quản lý với nút Save riêng của nó, và không gồm
+/// Appearance, vốn đã lưu ngay lập tức qua [ThemeProvider] thay vì chờ Save)
+/// có thay đổi chưa được lưu hay không.
 ///
-/// A singleton rather than a [ChangeNotifierProvider]-scoped instance
-/// because the consumer ([AppNavigation]'s tab-tap handler) and the owner
-/// ([SettingsScreen]) are siblings in the widget tree, not parent/child -
-/// there's no ancestor both can share a `Provider` through without adding
-/// one purely for this.
+/// Dùng singleton thay vì một instance phạm vi [ChangeNotifierProvider] vì
+/// bên tiêu thụ (tab-tap handler của [AppNavigation]) và bên sở hữu
+/// ([SettingsScreen]) là anh em ngang hàng trong widget tree, không phải
+/// quan hệ cha/con - không có ancestor chung nào để cả hai chia sẻ một
+/// `Provider` qua đó mà không phải thêm riêng một cái chỉ vì việc này.
 class SettingsDirtyState extends ChangeNotifier {
   static SettingsDirtyState? _instance;
   static SettingsDirtyState get instance => _instance ??= SettingsDirtyState._();
@@ -26,16 +26,17 @@ class SettingsDirtyState extends ChangeNotifier {
 
   VoidCallback? _onDiscard;
 
-  /// [SettingsScreen] registers this once (in `initState`) to reset its own
-  /// local state back to the last-loaded/saved snapshot when the user
-  /// confirms discarding - this class only tracks the boolean flag, it has
-  /// no access to Settings' actual field values to reset them itself.
+  /// [SettingsScreen] đăng ký hàm này một lần (trong `initState`) để đưa
+  /// trạng thái local của chính nó về lại snapshot đã load/lưu gần nhất khi
+  /// người dùng xác nhận hủy bỏ thay đổi - class này chỉ theo dõi cờ boolean,
+  /// không có quyền truy cập vào các giá trị field thực sự của Settings để
+  /// tự reset chúng.
   void registerDiscardHandler(VoidCallback handler) => _onDiscard = handler;
 
   void unregisterDiscardHandler() => _onDiscard = null;
 
-  /// Called by [AppNavigation] after the user confirms discarding unsaved
-  /// Settings changes in the leave-tab guard dialog.
+  /// Được [AppNavigation] gọi sau khi người dùng xác nhận hủy các thay đổi
+  /// Settings chưa lưu trong hộp thoại cảnh báo rời tab.
   void discard() {
     _onDiscard?.call();
     value = false;

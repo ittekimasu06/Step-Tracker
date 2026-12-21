@@ -30,29 +30,27 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  // Goals
   int _stepGoal = kDefaultStepGoal;
   int _activeTimeGoal = kDefaultActiveMinutesGoal;
   int _calorieGoal = kDefaultCalorieGoal;
 
-  // Notification toggles - unlike Goals below, these take effect immediately
-  // on tap (persisted straight to SharedPreferences via
-  // GoalNotificationsService, read directly by the background service's
-  // goal-threshold checks) rather than being staged behind the global Save
-  // button, matching how Appearance's theme toggle already behaves in this
-  // screen. Loaded once in _loadNotificationPrefs, not part of
-  // [_GoalsSnapshot]/[_hasUnsavedChanges] at all.
+  // Các toggle Notification - khác với Goals bên dưới, các toggle này có hiệu
+  // lực ngay khi chạm (lưu thẳng vào SharedPreferences qua
+  // GoalNotificationsService, được đọc trực tiếp bởi các kiểm tra ngưỡng mục
+  // tiêu của background service) thay vì chờ nút Save toàn màn hình, giống
+  // cách toggle theme của Appearance đã hoạt động trong màn hình này. Được
+  // load một lần trong _loadNotificationPrefs, hoàn toàn không nằm trong
+  // [_GoalsSnapshot]/[_hasUnsavedChanges].
   bool _goalReminders = true;
   bool _goalCompletedEnabled = true;
 
   bool _isSavingProfile = false;
 
-  // The last-loaded/last-saved snapshot every field above is compared
-  // against to compute [_hasUnsavedChanges] - refreshed on initial load and
-  // after every successful save. Profile (name/age/weight/height/username/
-  // etc.) is deliberately excluded - it's now self-contained in
-  // ProfileSettingsWidget with its own inline Save, not part of this
-  // screen's global Save at all.
+  // Snapshot của lần load/lưu gần nhất mà mọi field ở trên được so sánh vào
+  // để tính [_hasUnsavedChanges] - được làm mới khi load lần đầu và sau mỗi
+  // lần lưu thành công. Profile (name/age/weight/height/username/v.v.) bị
+  // loại trừ có chủ đích - giờ nó đã tự quản lý trong ProfileSettingsWidget
+  // với nút Save inline riêng, hoàn toàn không thuộc Save toàn màn hình này.
   _GoalsSnapshot _lastSaved = const _GoalsSnapshot(
     stepGoal: kDefaultStepGoal,
     activeTimeGoal: kDefaultActiveMinutesGoal,
@@ -78,9 +76,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
-  /// Called by [SettingsDirtyState] after the user confirms discarding, from
-  /// [AppNavigation]'s leave-tab guard - resets every tracked field back to
-  /// the last-loaded/saved snapshot.
+  /// Được [SettingsDirtyState] gọi sau khi user xác nhận discard, từ
+  /// leave-tab guard của [AppNavigation] - đặt lại mọi field đang theo dõi
+  /// về đúng snapshot đã load/lưu gần nhất.
   void _discardChanges() {
     if (!mounted) return;
     setState(() {
@@ -171,12 +169,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
-    // Kept in sync on every rebuild rather than threaded through each
-    // individual onChanged callback above - simpler, and every field change
-    // already triggers a rebuild via its own setState anyway. Safe to set
-    // synchronously here: SettingsDirtyState has no listeners that rebuild
-    // anything reactively (AppNavigation only reads .value at tap-time), so
-    // this can't trigger a setState-during-build issue.
+    // Được đồng bộ ở mỗi lần rebuild thay vì truyền qua từng callback
+    // onChanged riêng lẻ ở trên - đơn giản hơn, và mỗi thay đổi field dù sao
+    // cũng đã tự trigger rebuild qua setState của nó rồi. An toàn khi set
+    // đồng bộ ở đây: SettingsDirtyState không có listener nào rebuild lại gì
+    // một cách reactive (AppNavigation chỉ đọc .value tại thời điểm chạm),
+    // nên không thể gây ra vấn đề setState-during-build.
     SettingsDirtyState.instance.value = _hasUnsavedChanges;
     return PopScope(
       canPop: !_hasUnsavedChanges,
@@ -189,11 +187,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       },
       child: Scaffold(
-      // Web only - the header stays a full-bleed row outside the scroll view
-      // (SliverConstrainedCrossAxis only caps a sliver's width, it doesn't
-      // center it - a separate Column is what actually centers the capped
-      // content), while mobile keeps its original single-CustomScrollView
-      // layout with the header as its first sliver, untouched.
+      // Chỉ áp dụng cho web - header vẫn là một hàng tràn viền nằm ngoài scroll view
+      // (SliverConstrainedCrossAxis chỉ giới hạn chiều rộng của sliver chứ không
+      // căn giữa nó - một Column riêng mới thực sự căn giữa phần nội dung bị giới hạn),
+      // trong khi mobile vẫn giữ nguyên layout CustomScrollView ban đầu với
+      // header là sliver đầu tiên, không thay đổi.
       body: SafeArea(
         bottom: false,
         child: kIsWeb
@@ -595,12 +593,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// Saves only Goals - the two Notification toggles persist immediately on
-  /// tap instead (see their onChanged callbacks), same as Appearance, and
-  /// Profile is no longer touched here at all - it's self-contained in
-  /// ProfileSettingsWidget with its own inline Save. Every field left null
-  /// below is left untouched server-side, per ProfileService's partial-
-  /// update convention.
+  /// Chỉ lưu Goals - hai toggle Notification đã tự lưu ngay khi chạm (xem
+  /// callback onChanged của chúng), giống Appearance, và Profile không còn
+  /// được đụng tới ở đây nữa - nó tự quản lý trong ProfileSettingsWidget với
+  /// nút Save inline riêng. Mọi field để null bên dưới sẽ không bị thay đổi
+  /// ở phía server, theo quy ước partial-update của ProfileService.
   Future<void> _saveSettings() async {
     if (!_hasUnsavedChanges) return;
     setState(() => _isSavingProfile = true);
@@ -891,11 +888,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// Stops the background tracking service (same 'stop' event AuthProvider
-  /// sends on sign-out) before exiting, so nothing keeps running after the
-  /// user has explicitly asked to close the app - reopening it later starts
-  /// tracking again on its own (re-baselining rather than backfilling the
-  /// gap - see StepTracker.start's doc), same as any other fresh launch.
+  /// Dừng background tracking service (cùng event 'stop' mà AuthProvider gửi
+  /// khi sign-out) trước khi thoát, để không có gì tiếp tục chạy sau khi
+  /// user đã chủ động yêu cầu đóng app - mở lại app sau đó sẽ tự bắt đầu
+  /// tracking lại (re-baselining thay vì backfill khoảng trống - xem doc của
+  /// StepTracker.start), giống như bất kỳ lần khởi động mới nào khác.
   void _closeApp() {
     if (!kIsWeb && Platform.isAndroid) {
       FlutterBackgroundService().invoke('stop');
@@ -904,8 +901,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-/// The last-loaded/last-saved values [_SettingsScreenState]'s dirty-check
-/// compares live state against - see [_SettingsScreenState._hasUnsavedChanges].
+/// Các giá trị đã load/lưu gần nhất mà dirty-check của [_SettingsScreenState]
+/// so sánh với trạng thái hiện tại - xem [_SettingsScreenState._hasUnsavedChanges].
 class _GoalsSnapshot {
   final int stepGoal;
   final int activeTimeGoal;

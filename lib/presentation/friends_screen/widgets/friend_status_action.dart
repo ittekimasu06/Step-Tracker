@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
 
-/// The friend-request status -> button/pill mapping, shared between the search-results list
-/// and [UserProfilePreviewSheet] (both show a user plus "where do things stand" action) - was
-/// previously duplicated inline in `friends_screen.dart`'s `_buildStatusAction`/`_pill`.
+/// Ánh xạ từ trạng thái friend-request sang button/pill tương ứng, dùng chung giữa danh sách
+/// kết quả tìm kiếm và [UserProfilePreviewSheet] (cả hai đều hiển thị một user kèm hành động
+/// "tình trạng hiện tại ra sao") - trước đây bị lặp lại inline trong `_buildStatusAction`/`_pill`
+/// của `friends_screen.dart`.
 class FriendStatusAction extends StatelessWidget {
   final String status;
   final VoidCallback onSendRequest;

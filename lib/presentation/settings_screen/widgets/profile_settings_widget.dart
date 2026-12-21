@@ -6,14 +6,15 @@ import '../../../theme/app_theme.dart';
 import '../../../widgets/avatar_circle.dart';
 import 'avatar_picker_dialog.dart';
 
-/// The Profile card in Settings - self-contained, unlike every other section
-/// on this screen: it fetches and saves its own data directly via
-/// [ProfileService] rather than being a controlled widget fed by the parent
-/// [SettingsScreen] and persisted through that screen's single global Save.
-/// Collapsed shows avatar + username + EDIT; tapping EDIT expands into a full
-/// form with its own SAVE, enabled only once something actually changed.
-/// Gender is shown but never editable here - this app has never had a
-/// Settings-side gender editor, only the one-time choice at profile-setup.
+/// Thẻ Profile trong Settings - tự quản lý, khác với mọi section khác trên
+/// màn hình này: nó tự fetch và lưu dữ liệu của mình trực tiếp qua
+/// [ProfileService] thay vì là một controlled widget được [SettingsScreen]
+/// cha truyền dữ liệu vào rồi lưu qua nút Save toàn màn hình đó.
+/// Khi thu gọn hiển thị avatar + username + EDIT; chạm EDIT mở rộng thành
+/// form đầy đủ với nút SAVE riêng, chỉ bật khi có gì đó thực sự thay đổi.
+/// Gender được hiển thị nhưng không bao giờ chỉnh sửa được ở đây - app này
+/// chưa từng có trình chỉnh gender phía Settings, chỉ có lựa chọn một lần
+/// duy nhất lúc profile-setup.
 class ProfileSettingsWidget extends StatefulWidget {
   const ProfileSettingsWidget({super.key});
 
@@ -37,14 +38,14 @@ class _ProfileSettingsWidgetState extends State<ProfileSettingsWidget>
   late final TextEditingController _heightController;
   late final TextEditingController _descriptionController;
 
-  // Drives the collapsed<->expanded transition directly (0 = collapsed,
-  // 1 = expanded) instead of relying on AnimatedSwitcher's own per-entry
-  // controllers - see _buildAnimatedCard's doc for why: getting the
-  // sequenced close-animation right requires knowing exactly which
-  // direction the value is moving and controlling both children's opacity
-  // from the same single number, which fighting AnimatedSwitcher's internal
-  // (and not fully documented) forward/reverse semantics made fragile to
-  // get right blind.
+  // Điều khiển trực tiếp quá trình chuyển đổi collapsed<->expanded (0 =
+  // collapsed, 1 = expanded) thay vì dựa vào các controller riêng cho từng
+  // entry của AnimatedSwitcher - xem doc của _buildAnimatedCard để biết lý
+  // do: để animation đóng được sắp xếp đúng trình tự, cần biết chính xác giá
+  // trị đang di chuyển theo hướng nào và điều khiển opacity của cả hai
+  // children từ cùng một con số duy nhất, trong khi phải vật lộn với cơ chế
+  // forward/reverse nội bộ (và không được tài liệu hóa đầy đủ) của
+  // AnimatedSwitcher khiến việc làm đúng mà không nhìn thấy gì trở nên dễ vỡ.
   late final AnimationController _expandController;
 
   @override
@@ -108,11 +109,12 @@ class _ProfileSettingsWidgetState extends State<ProfileSettingsWidget>
         (_avatarId ?? 'default') != (p.avatarId ?? 'default');
   }
 
-  // TapRegion's outside-tap detection listens globally for pointer-down
-  // events, not just within this widget's own subtree - a tap inside the
-  // avatar picker's Dialog (a separate route/overlay) still counts as
-  // "outside" and would otherwise collapse-and-discard the card while the
-  // picker is open. Guarded off for the duration of that dialog.
+  // Cơ chế phát hiện chạm-ra-ngoài của TapRegion lắng nghe sự kiện pointer-down
+  // trên toàn cục, chứ không chỉ trong subtree riêng của widget này - một
+  // thao tác chạm bên trong Dialog của avatar picker (một route/overlay
+  // riêng) vẫn được tính là "ra ngoài" và nếu không chặn lại sẽ làm thẻ thu
+  // gọn và bỏ các thay đổi trong khi picker đang mở. Được chặn trong suốt
+  // thời gian dialog đó còn hiển thị.
   bool _pickerOpen = false;
 
   void _startEditing() {
@@ -224,27 +226,27 @@ class _ProfileSettingsWidgetState extends State<ProfileSettingsWidget>
     );
   }
 
-  /// Drives the card's collapsed<->expanded content and size from
-  /// [_expandController]'s own value (0=collapsed, 1=expanded) - no
-  /// AnimatedSwitcher. Opening plays a plain simultaneous crossfade.
-  /// Closing is deliberately sequenced: the expanded content fades out over
-  /// the value's descent from 1.0 to 0.55, then - only once it's fully gone
-  /// - the collapsed content (username) fades in over the descent from 0.45
-  /// to 0.0, with a small gap around the midpoint where neither is
-  /// rendered. Only one of the two is ever actually built at a time (not
-  /// both stacked at different opacities), so there's no possibility of the
-  /// incoming content being visually buried under a still-fading-but-not-
-  /// yet-gone outgoing one - the failure mode that made two earlier
-  /// attempts at this (composing curves through AnimatedSwitcher's own
-  /// per-entry animations) not actually show anything fading in, despite
-  /// the math looking right on paper.
+  /// Điều khiển nội dung và kích thước collapsed<->expanded của thẻ trực
+  /// tiếp từ giá trị của [_expandController] (0=collapsed, 1=expanded) -
+  /// không dùng AnimatedSwitcher. Mở ra chạy một crossfade đồng thời đơn
+  /// giản. Đóng lại được cố ý sắp xếp theo trình tự: nội dung expanded mờ
+  /// dần khi giá trị giảm từ 1.0 xuống 0.55, sau đó - chỉ khi nó đã biến mất
+  /// hoàn toàn - nội dung collapsed (username) mới hiện dần khi giá trị giảm
+  /// tiếp từ 0.45 xuống 0.0, với một khoảng trống nhỏ quanh điểm giữa mà
+  /// không nội dung nào được render. Chỉ một trong hai nội dung thực sự được
+  /// build tại một thời điểm (không xếp chồng cả hai ở các mức opacity khác
+  /// nhau), nên không có khả năng nội dung sắp hiện bị che khuất bởi nội
+  /// dung cũ đang mờ dần nhưng chưa biến mất hẳn - đây chính là kiểu lỗi
+  /// khiến hai lần thử trước đó (kết hợp curve thông qua các animation
+  /// riêng cho từng entry của AnimatedSwitcher) không thực sự hiện ra hiệu
+  /// ứng fade in nào, dù tính toán trên giấy trông có vẻ đúng.
   ///
-  /// The avatar itself is the one piece excluded from all of this: it's the
-  /// only element whose position and size never change between the two
-  /// layouts, so it's built once, outside the animated part entirely,
-  /// staying visible and in place the whole time rather than fading out and
-  /// back in with everything else. Only its edit badge (expanded-only)
-  /// still fades with the rest of the expanded content.
+  /// Avatar là phần duy nhất được loại trừ khỏi toàn bộ cơ chế này: nó là
+  /// phần tử duy nhất có vị trí và kích thước không đổi giữa hai layout, nên
+  /// nó được build một lần, nằm hoàn toàn ngoài phần animated, luôn hiển thị
+  /// và giữ nguyên vị trí suốt thời gian thay vì mờ đi rồi hiện lại cùng mọi
+  /// thứ khác. Chỉ có badge edit của nó (chỉ có khi expanded) vẫn fade cùng
+  /// phần còn lại của nội dung expanded.
   Widget _buildAnimatedCard() {
     return AnimatedBuilder(
       animation: _expandController,
@@ -390,9 +392,9 @@ class _ProfileSettingsWidgetState extends State<ProfileSettingsWidget>
     );
   }
 
-  /// Everything in the expanded form below the first row (which lives in
-  /// [_buildAnimatedCard] alongside the persistent avatar) - Username,
-  /// Age/Weight/Height, Gender, Description, and any error message.
+  /// Toàn bộ nội dung của form expanded nằm bên dưới hàng đầu tiên (hàng đó
+  /// nằm trong [_buildAnimatedCard] cùng với avatar cố định) - gồm Username,
+  /// Age/Weight/Height, Gender, Description, và thông báo lỗi nếu có.
   Widget _buildExpandedFormRest() {
     return Padding(
       padding: const EdgeInsets.only(top: 12),

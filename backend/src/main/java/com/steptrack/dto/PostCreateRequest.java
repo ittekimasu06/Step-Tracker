@@ -8,17 +8,17 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * {@code stepCount}/{@code activeMinutes}/goals are all read server-side from the caller's
- * own stored data at share time (see {@code PostService.createPost}) - never accepted from
- * the client, the same "never trust a cross-cutting number the client could have forged"
- * posture the rest of this app takes. {@code calorieCount} is the one exception: unlike
- * steps/active minutes, calories have no raw stored value anywhere - they're derived via a
- * MET-based formula ({@code ActivityEstimator.activityCalories}) that only exists on the
- * Flutter side, which already computes and displays this exact number live on the dashboard
- * at the moment of sharing. Porting that formula to the backend too would mean keeping two
- * independent implementations of the same tuned, documented formula in sync forever; trusting
- * the client for this one low-stakes display number (not money, not access control) is the
- * better trade.
+ * {@code stepCount}/{@code activeMinutes}/goals đều được đọc phía server từ dữ liệu đã lưu
+ * của chính caller tại thời điểm chia sẻ (xem {@code PostService.createPost}) - không bao
+ * giờ nhận từ client, cùng lập trường "không bao giờ tin một con số xuyên suốt mà client có
+ * thể giả mạo" mà phần còn lại của app áp dụng. {@code calorieCount} là ngoại lệ duy nhất:
+ * khác với steps/active minutes, calories không có giá trị gốc được lưu ở đâu cả - chúng
+ * được suy ra qua một công thức dựa trên MET ({@code ActivityEstimator.activityCalories})
+ * chỉ tồn tại ở phía Flutter, nơi đã tính và hiển thị đúng con số này trực tiếp trên
+ * dashboard ngay tại thời điểm chia sẻ. Nếu port công thức đó sang backend nữa thì sẽ phải
+ * giữ đồng bộ mãi mãi hai bản triển khai độc lập của cùng một công thức đã được tinh chỉnh,
+ * tài liệu hóa; tin tưởng client cho đúng một con số hiển thị ít rủi ro này (không phải
+ * tiền, không phải quyền truy cập) là đánh đổi hợp lý hơn.
  */
 @Data
 @NoArgsConstructor

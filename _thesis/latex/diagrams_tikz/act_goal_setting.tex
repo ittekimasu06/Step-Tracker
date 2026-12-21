@@ -1,0 +1,22 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+
+\node[actstart] (start1) at (0,5.8) {};
+\node[actaction] (a1) at (0,4.7) {Nhập mục tiêu bước chân,\\phút hoạt động, lượng calo};
+\node[actdecision, minimum width=2.6cm, minimum height=1.3cm] (d1) at (0,3.0) {Cả ba giá trị\\đều lớn hơn 0?};
+\node[actaction, fill=red!8] (b1) at (4.0,3.0) {Báo lỗi,\\không lưu};
+\node[actaction, fill=green!8] (a2) at (0,1.3) {Lưu vào hồ sơ; vòng tiến độ\\trên Dashboard cập nhật ngay};
+\node[actendring] (endr1) at (0,0.0) {};
+\node[actend, minimum size=4mm] at (0,0.0) {};
+
+\draw[arr] (start1) -- (a1);
+\draw[arr] (a1) -- (d1);
+\draw[arr] (d1) -- node[arrlbl, left]{Có} (a2);
+\draw[arr] (d1.east) -- node[arrlbl, above]{Không} (b1.west);
+\draw[arr] (b1.north) -- ++(0,0.8) -| (a1.east);
+\draw[arr] (a2) -- (endr1);
+
+\end{tikzpicture}
+\end{document}

@@ -16,11 +16,11 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Verifies Google ID tokens issued to this app's OAuth clients.
+ * Xác thực các Google ID token được cấp cho OAuth client của app này.
  *
- * <p>A Flutter app receives a token whose {@code aud} claim is the client ID of the
- * platform it signed in from (Android, iOS and Web each have their own), so every
- * client ID the app ships with must be listed in {@code app.google.client-ids}.
+ * <p>App Flutter nhận một token có claim {@code aud} là client ID của nền tảng mà nó
+ * đăng nhập từ đó (Android, iOS và Web mỗi nền tảng có một client ID riêng), vì vậy mọi
+ * client ID mà app phát hành kèm theo đều phải được liệt kê trong {@code app.google.client-ids}.
  */
 @Component
 public class GoogleTokenVerifier {
@@ -51,12 +51,12 @@ public class GoogleTokenVerifier {
     }
 
     /**
-     * Verifies a Google ID token and returns the verified email address.
+     * Xác thực một Google ID token và trả về địa chỉ email đã được xác minh.
      *
-     * @param idToken the ID token supplied by the client
-     * @return the verified email address
-     * @throws IllegalArgumentException if the token is missing, invalid, or carries no verified email
-     * @throws IllegalStateException    if Google sign-in has not been configured on this server
+     * @param idToken token do client cung cấp
+     * @return địa chỉ email đã được xác minh
+     * @throws IllegalArgumentException nếu token bị thiếu, không hợp lệ, hoặc không mang email đã xác minh
+     * @throws IllegalStateException    nếu Google sign-in chưa được cấu hình trên server này
      */
     public String verifyAndExtractEmail(String idToken) {
         if (idToken == null || idToken.isBlank()) {

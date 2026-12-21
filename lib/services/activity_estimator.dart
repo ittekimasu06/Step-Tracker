@@ -1,106 +1,110 @@
-/// Default goals shown until a user sets their own, and the cadence threshold
-/// for what counts as an "active" minute. See [ProfileService]/`UserProfile`
-/// for how a user's own goals override these.
+/// Các mục tiêu mặc định hiển thị cho đến khi người dùng tự đặt mục tiêu
+/// riêng, và ngưỡng nhịp độ để tính một phút là "active". Xem
+/// [ProfileService]/`UserProfile` để biết mục tiêu riêng của người dùng ghi
+/// đè các giá trị này như thế nào.
 const int kDefaultStepGoal = 6000;
 const int kDefaultActiveMinutesGoal = 90;
 const int kDefaultCalorieGoal = 500;
 
-/// A moment counts as "active" if the steps taken in the trailing
-/// [kActiveWindowSeconds] cross this cadence - i.e. this represents a
-/// **60 steps/min** cadence bar, evaluated as a sliding window (see
-/// [StepTracker]) rather than a fixed clock-aligned minute. Originally 100
-/// steps/min (the commonly-cited Tudor-Locke threshold for
-/// moderate-intensity walking), but on-device testing showed that's
-/// unrealistic as an all-or-nothing gate for a full window: even a brisk,
-/// mostly-continuous walk (measured ~104 steps/min at its best stretch)
-/// rarely sustains it without a brief pause (crossing a doorway, checking a
-/// phone) dropping the whole window to zero - there's no partial credit
-/// under fixed buckets. 60 steps/min comfortably credits normal walking with
-/// minor pauses while still filtering out standing/fidgeting.
+/// Một thời điểm được tính là "active" nếu số bước đi trong
+/// [kActiveWindowSeconds] gần nhất vượt qua nhịp độ này - tức là mốc này thể
+/// hiện một thanh nhịp độ **60 bước/phút**, được đánh giá theo kiểu cửa sổ
+/// trượt (xem [StepTracker]) chứ không phải một phút cố định canh theo đồng
+/// hồ. Ban đầu là 100 bước/phút (ngưỡng Tudor-Locke thường được trích dẫn
+/// cho mức đi bộ cường độ trung bình), nhưng test trên thiết bị thật cho
+/// thấy đó là mức phi thực tế nếu dùng làm gate kiểu được-ăn-cả-ngã-về-không
+/// cho cả một cửa sổ: ngay cả một đợt đi bộ nhanh, gần như liên tục (đo được
+/// ~104 bước/phút ở đoạn tốt nhất) cũng hiếm khi duy trì được mức đó mà
+/// không có một khoảng dừng ngắn (băng qua cửa, nhìn điện thoại) làm cả cửa
+/// sổ tụt về 0 - không có khái niệm ghi nhận một phần với các bucket cố
+/// định. 60 bước/phút ghi nhận thoải mái cho việc đi bộ bình thường có xen
+/// vài khoảng dừng nhỏ, trong khi vẫn lọc bỏ được việc đứng yên/cựa quậy vặt.
 ///
-/// This is a threshold **per [kActiveWindowSeconds]**, not a fixed absolute
-/// count - keep it proportional to the window width if that ever changes
-/// (see [kActiveWindowSeconds]'s own doc for the 60s->20s->10s->30s history
-/// and why this threshold has always shrunk/grown in lockstep to preserve
-/// the same 60 steps/min cadence bar rather than becoming a stricter or
-/// looser one).
+/// Đây là một ngưỡng **tính theo mỗi [kActiveWindowSeconds]**, không phải
+/// một con số tuyệt đối cố định - nếu độ rộng cửa sổ thay đổi thì phải giữ
+/// ngưỡng này tỉ lệ theo (xem doc của chính [kActiveWindowSeconds] để biết
+/// lịch sử 60s->20s->10s->30s và tại sao ngưỡng này luôn thu nhỏ/tăng lên
+/// đồng bộ để giữ nguyên cùng một thanh nhịp độ 60 bước/phút, thay vì trở nên
+/// chặt hơn hay lỏng hơn).
 const int kActiveMinuteStepThreshold = 15;
 
-/// The width of the trailing window [StepTracker] evaluates cadence over.
+/// Độ rộng của cửa sổ trượt mà [StepTracker] dùng để đánh giá nhịp độ.
 ///
-/// Originally 60s, which meant a genuinely continuous walk had to sustain
-/// [kActiveMinuteStepThreshold] steps for a full 60 seconds *before the
-/// window had even filled up once* - confirmed via on-device log
-/// instrumentation that this "cold start" alone took ~37 seconds of
-/// real, uninterrupted walking before the very first moment counted as
-/// active, crediting zero for that entire warm-up regardless of how long the
-/// walk continued afterward. Real daily walking is mostly short bursts
-/// (a few steps to another room, etc.) that never sustain 37 seconds
-/// continuously, so under the 60s window most ordinary walking was credited
-/// nothing at all, not just "a bit less than expected" - confirmed against
-/// Samsung Health crediting 2 active minutes for a day this app credited 0.
-/// Shortened to 20s (with [kActiveMinuteStepThreshold] scaled down to 20 in
-/// lockstep, keeping the same 60 steps/min cadence bar), which dropped the
-/// cold-start to ~12-13s and was confirmed on-device to credit noticeably
-/// faster on short walking bursts.
+/// Ban đầu là 60s, nghĩa là một đợt đi bộ thực sự liên tục phải duy trì
+/// [kActiveMinuteStepThreshold] bước trong trọn 60 giây *trước cả khi cửa sổ
+/// kịp đầy lên một lần* - đã xác nhận qua log trên thiết bị thật rằng riêng
+/// "cold start" này đã mất khoảng 37 giây đi bộ thật, liên tục trước khi
+/// khoảnh khắc đầu tiên được tính là active, ghi nhận 0 cho toàn bộ giai
+/// đoạn khởi động đó bất kể sau đó đi bộ tiếp bao lâu. Việc đi bộ thực tế
+/// hàng ngày phần lớn là các đợt ngắn (vài bước sang phòng khác, v.v.) không
+/// bao giờ duy trì liên tục 37 giây, nên với cửa sổ 60s, hầu hết các lượt đi
+/// bộ bình thường được ghi nhận bằng 0 hoàn toàn, chứ không chỉ "ít hơn một
+/// chút so với kỳ vọng" - đã xác nhận bằng việc Samsung Health ghi nhận 2
+/// phút active cho một ngày mà app này ghi nhận 0. Rút ngắn xuống 20s (với
+/// [kActiveMinuteStepThreshold] cũng được thu nhỏ đồng bộ xuống 20, giữ
+/// nguyên cùng thanh nhịp độ 60 bước/phút), giúp giảm cold-start xuống còn
+/// khoảng 12-13s và đã xác nhận trên thiết bị thật là ghi nhận nhanh hơn rõ
+/// rệt với các đợt đi bộ ngắn.
 ///
-/// Tried at 10s next (threshold scaled to 10) to push the cold-start down
-/// further, but this backfired: on-device log capture on this exact phone
-/// (during the 20s-window test) already showed the sensor's own event
-/// delivery has periodic gaps of 5-17 seconds *even during continuous real
-/// walking* - likely OS-level sensor batching/power-saving, not the user
-/// pausing. A 20s window comfortably bridges a 17s gap (17 < 20), but a 10s
-/// window does not (17 > 10) - older samples aged out completely before the
-/// next batch of events arrived, so the window's step-sum kept resetting
-/// near zero and essentially never reached threshold. Confirmed by the user
-/// reporting zero credited active time after 3 minutes of continuous real
-/// walking under the 10s window - not a logic bug, the window was simply
-/// shorter than this device's own natural sensor-delivery gaps.
+/// Sau đó thử ở mức 10s (ngưỡng thu nhỏ còn 10) để kéo cold-start xuống thấp
+/// hơn nữa, nhưng việc này phản tác dụng: log thu được trên chính chiếc điện
+/// thoại này (trong lúc test cửa sổ 20s) đã cho thấy việc gửi event của bản
+/// thân cảm biến có các khoảng gap định kỳ từ 5-17 giây *ngay cả khi đang đi
+/// bộ thật liên tục* - nhiều khả năng do batching/tiết kiệm pin ở tầng OS,
+/// không phải do người dùng dừng lại. Cửa sổ 20s bắc cầu thoải mái qua một
+/// gap 17s (17 < 20), nhưng cửa sổ 10s thì không (17 > 10) - các mẫu cũ hết
+/// hạn hoàn toàn trước khi lô event tiếp theo đến, nên tổng số bước trong
+/// cửa sổ cứ liên tục bị reset về gần 0 và gần như không bao giờ đạt ngưỡng.
+/// Đã xác nhận qua báo cáo của người dùng về việc ghi nhận 0 thời gian active
+/// sau 3 phút đi bộ thật liên tục dưới cửa sổ 10s - không phải lỗi logic, chỉ
+/// đơn giản là cửa sổ ngắn hơn khoảng gap gửi dữ liệu tự nhiên của chính
+/// thiết bị này.
 ///
-/// Settled at 30s (threshold scaled to 15) - comfortably bridges the
-/// observed 5-17s sensor-delivery gaps with margin, while still cutting the
-/// cold-start roughly in half versus 20s (~6-7s at normal cadence instead of
-/// ~12-13s). Confirmed on-device across multiple real walks as stable - no
-/// flickering on/off during continuous walking, no false triggers from
-/// incidental movement. If a future change to this value causes flickering
-/// or undercounting, the sensor's own delivery gaps (not the threshold math)
-/// are the likely cause - check with the same kind of on-device timestamp
-/// logging used to diagnose the 10s regression rather than guessing at
-/// another number.
+/// Chốt lại ở mức 30s (ngưỡng thu nhỏ còn 15) - bắc cầu thoải mái, có biên độ
+/// dư, qua các gap gửi dữ liệu 5-17s đã quan sát được, trong khi vẫn giảm
+/// cold-start xuống còn khoảng một nửa so với 20s (~6-7s ở nhịp độ bình
+/// thường thay vì ~12-13s). Đã xác nhận trên thiết bị thật qua nhiều lượt đi
+/// bộ thật là ổn định - không bị chập chờn bật/tắt khi đi bộ liên tục, không
+/// có false trigger từ các chuyển động ngẫu nhiên. Nếu sau này thay đổi giá
+/// trị này gây ra chập chờn hoặc đếm thiếu, nguyên nhân nhiều khả năng là do
+/// các khoảng gap gửi dữ liệu của chính cảm biến (chứ không phải phép toán
+/// ngưỡng) - nên kiểm tra bằng đúng kiểu log timestamp trên thiết bị thật đã
+/// dùng để chẩn đoán regression ở mức 10s, thay vì đoán mò một con số khác.
 const int kActiveWindowSeconds = 30;
 
-/// How many trailing days (including today) the backend keeps hourly step/
-/// active-minute detail for - older `hourly_steps` rows are purged daily
-/// (see `StepService.purgeOldHourlyData` on the backend). Matches the
-/// weekly strip's own trailing window, so "how far back is hourly detail
-/// available" and "how far back does the week strip go" are the same
-/// number. If either side's window changes, keep this in sync with the
-/// backend's `LocalDate.now().minusDays(6)` cutoff.
+/// Số ngày gần nhất (tính cả hôm nay) mà backend giữ lại dữ liệu chi tiết
+/// bước/phút active theo giờ - các dòng `hourly_steps` cũ hơn bị dọn
+/// (purge) hàng ngày (xem `StepService.purgeOldHourlyData` ở backend). Khớp
+/// với cửa sổ gần nhất của dải tuần (weekly strip), nên "dữ liệu theo giờ có
+/// sẵn xa tới đâu" và "dải tuần hiển thị xa tới đâu" là cùng một con số. Nếu
+/// cửa sổ của bên nào thay đổi thì phải đồng bộ lại giá trị này với mốc cắt
+/// `LocalDate.now().minusDays(6)` ở backend.
 const int kHourlyRetentionDays = 7;
 
-/// Pure, stateless calorie/distance estimates derived from step count and
-/// (optionally) the user's profile weight/height. These are standard
-/// order-of-magnitude fitness-app approximations, not medical-grade - they
-/// exist to make the dashboard show a real, sane number instead of a mock
-/// one, not to be clinically accurate.
+/// Các ước lượng calo/quãng đường thuần túy, không giữ trạng thái (stateless),
+/// suy ra từ số bước và (nếu có) cân nặng/chiều cao trong profile người
+/// dùng. Đây là các xấp xỉ kiểu fitness-app ở mức độ chuẩn, không đạt chuẩn
+/// y khoa - mục đích là để dashboard hiển thị một con số thực tế, hợp lý
+/// thay vì một con số giả (mock), chứ không nhằm chính xác về mặt lâm sàng.
 class ActivityEstimator {
   static const double _defaultHeightCm = 170;
   static const double _defaultWeightKg = 68;
   static const int _defaultAge = 30;
 
-  /// Stride length as ~41.5% of height - a commonly-cited approximation.
+  /// Độ dài sải chân xấp xỉ ~41.5% chiều cao - một công thức ước lượng
+  /// thường được trích dẫn.
   static double strideLengthMeters(double? heightCm) =>
       (heightCm ?? _defaultHeightCm) * 0.415 / 100;
 
   static double distanceKm(int steps, double? heightCm) =>
       steps * strideLengthMeters(heightCm) / 1000;
 
-  /// MET (metabolic equivalent) for an approximate walking speed, from the
-  /// standard `calories = MET x weight(kg) x hours` formula (1 MET = 1
-  /// kcal/kg/hour by definition). Bands are exact km/h conversions of a
-  /// commonly-cited mph/MET table (2.0/3.0/3.5/4.0 mph -> 3.0/3.5/4.3/5.0
-  /// MET); the base 2.8 MET below 3.2 km/h matches standard compendium
-  /// values for a slow/leisurely walk.
+  /// MET (metabolic equivalent) cho một tốc độ đi bộ xấp xỉ, dựa trên công
+  /// thức chuẩn `calories = MET x weight(kg) x hours` (theo định nghĩa, 1
+  /// MET = 1 kcal/kg/giờ). Các khoảng (bands) là quy đổi chính xác sang km/h
+  /// từ một bảng mph/MET thường được trích dẫn (2.0/3.0/3.5/4.0 mph ->
+  /// 3.0/3.5/4.3/5.0 MET); mức nền 2.8 MET dưới 3.2 km/h khớp với các giá trị
+  /// chuẩn trong compendium cho đi bộ chậm/thong thả.
   static double _metForSpeedKmh(double speedKmh) {
     if (speedKmh < 3.2) return 2.8;
     if (speedKmh < 4.8) return 3.0;
@@ -109,30 +113,32 @@ class ActivityEstimator {
     return 5.0;
   }
 
-  /// Activity calories (extra burn from walking, on top of resting
-  /// metabolism - see [bmr]) via MET, replacing a flat per-step constant
-  /// with one that varies by how fast the walking actually was - derived
-  /// entirely from data already tracked (steps, active minutes, profile
-  /// height/weight), no GPS or extra sensors needed.
+  /// Calo hoạt động (lượng đốt thêm từ việc đi bộ, cộng thêm vào mức trao đổi
+  /// chất khi nghỉ - xem [bmr]) tính qua MET, thay thế cho một hằng số cố
+  /// định trên mỗi bước bằng một giá trị thay đổi theo tốc độ đi bộ thực tế -
+  /// suy ra hoàn toàn từ dữ liệu đã được theo dõi sẵn (số bước, số phút
+  /// active, chiều cao/cân nặng trong profile), không cần GPS hay cảm biến
+  /// thêm.
   ///
-  /// Speed is approximated from cadence = steps / activeMinutes - steps per
-  /// minute of *credited, sustained* walking (see [StepTracker]'s
-  /// active-minute cadence threshold), not total daily steps - converted to
-  /// km/h via [strideLengthMeters]. Call this per-hour and sum, not once on
-  /// a whole day's totals: mixing a day's scattered/incidental steps into
-  /// the cadence for one unrelated sustained bout can imply a nonsensical
-  /// pace for that bout. Steps outside any credited bout end up contributing
-  /// ~0 extra activity-calorie credit either way - not because resting
-  /// metabolism already covers them (it doesn't, by definition), but because
-  /// there's no reliable way to price isolated/incidental movement without
-  /// per-step timing data this app doesn't persist; their real contribution
-  /// is typically small, so approximating it as zero is a pragmatic
-  /// engineering call, not a clinical claim.
+  /// Tốc độ được ước lượng từ nhịp độ = steps / activeMinutes - số bước trên
+  /// mỗi phút đi bộ *đã được ghi nhận, duy trì* (xem ngưỡng nhịp độ active
+  /// minute của [StepTracker]), không phải tổng số bước cả ngày - được quy
+  /// đổi sang km/h qua [strideLengthMeters]. Gọi hàm này theo từng giờ rồi
+  /// cộng lại, không gọi một lần trên tổng cả ngày: trộn lẫn các bước lẻ
+  /// tẻ/ngẫu nhiên trong ngày vào nhịp độ của một đợt vận động liên tục không
+  /// liên quan có thể suy ra một tốc độ vô lý cho đợt đó. Các bước nằm ngoài
+  /// bất kỳ đợt được ghi nhận nào cuối cùng đều đóng góp ~0 calo hoạt động
+  /// thêm dù theo cách nào - không phải vì mức trao đổi chất khi nghỉ đã bao
+  /// gồm chúng (theo định nghĩa thì không), mà vì không có cách đáng tin cậy
+  /// nào để tính giá trị cho các chuyển động lẻ tẻ/ngẫu nhiên khi không có dữ
+  /// liệu thời gian theo từng bước mà app này không lưu lại; đóng góp thực
+  /// của chúng thường nhỏ, nên việc xấp xỉ về 0 là một quyết định kỹ thuật
+  /// thực dụng, không phải một tuyên bố y khoa.
   ///
-  /// Returns 0 if [activeMinutes] is 0 - there's no sustained bout to derive
-  /// a pace from (and it avoids a division by zero). Speed is clamped to a
-  /// sane walking range before the MET lookup, as a backstop against an
-  /// implausible pace from a rounding/sync-boundary edge case.
+  /// Trả về 0 nếu [activeMinutes] bằng 0 - không có đợt vận động duy trì nào
+  /// để suy ra tốc độ (và tránh được phép chia cho 0). Tốc độ được clamp về
+  /// một khoảng đi bộ hợp lý trước khi tra MET, như một lớp chặn phòng khi có
+  /// một tốc độ phi lý do edge case làm tròn/ranh giới sync.
   static double activityCalories({
     required int steps,
     required int activeMinutes,
@@ -147,18 +153,18 @@ class ActivityEstimator {
     return met * (weightKg ?? _defaultWeightKg) * (activeMinutes / 60);
   }
 
-  /// Full-day resting/basal calorie burn (Mifflin-St Jeor equation) - what
-  /// the body burns just to function (heartbeat, breathing, body heat) with
-  /// zero activity, over a full 24h. This is what most fitness apps' "total
-  /// calories burned" actually mostly consists of - [calories] above is only
-  /// the *extra* burn from walking, which is typically a small fraction of
-  /// this number.
+  /// Lượng calo đốt khi nghỉ/trao đổi chất cơ bản (basal) cho cả ngày (công
+  /// thức Mifflin-St Jeor) - lượng cơ thể đốt chỉ để hoạt động sống (nhịp
+  /// tim, hô hấp, thân nhiệt) với 0 vận động, suốt 24h. Đây là phần chiếm
+  /// phần lớn trong "tổng calo đã đốt" mà hầu hết các fitness app hiển thị -
+  /// [calories] ở trên chỉ là lượng đốt *thêm* từ việc đi bộ, thường chỉ
+  /// chiếm một phần nhỏ so với con số này.
   ///
-  /// `gender` follows this app's own profile options ('Male'/'Female'/
-  /// 'Non-binary'/'Prefer not to say') - only 'Male' and 'Female' have a
-  /// biologically-distinct offset in the equation, so anything else
-  /// (including unset) uses the average of the two offsets rather than
-  /// silently defaulting to one or the other.
+  /// `gender` theo đúng các tùy chọn profile riêng của app này
+  /// ('Male'/'Female'/'Non-binary'/'Prefer not to say') - chỉ 'Male' và
+  /// 'Female' có một độ lệch (offset) khác biệt về mặt sinh học trong công
+  /// thức, nên mọi giá trị khác (kể cả khi chưa đặt) dùng giá trị trung bình
+  /// của hai offset đó thay vì âm thầm mặc định theo một trong hai.
   static double bmr({double? weightKg, double? heightCm, int? age, String? gender}) {
     final base = 10 * (weightKg ?? _defaultWeightKg) +
         6.25 * (heightCm ?? _defaultHeightCm) -
@@ -169,33 +175,33 @@ class ActivityEstimator {
       case 'Female':
         return base - 161;
       default:
-        return base - 78; // average of the male (+5) and female (-161) offsets
+        return base - 78; // trung bình của offset nam (+5) và nữ (-161)
     }
   }
 
-  /// How much of a full day's [bmr] to count as "burned so far": pass 1.0
-  /// for any day that's already fully over (all 24h of resting burn already
-  /// happened, however long ago it's being looked at now), or
-  /// [elapsedDayFraction] of [now] for the day currently in progress, so the
-  /// resting total only reflects the day so far rather than calories that
-  /// haven't been burned yet.
+  /// Bao nhiêu phần của [bmr] cả ngày được tính là "đã đốt tới giờ": truyền
+  /// 1.0 cho bất kỳ ngày nào đã trôi qua hoàn toàn (toàn bộ 24h đốt khi nghỉ
+  /// đã xảy ra, dù đang nhìn lại từ lúc nào), hoặc [elapsedDayFraction] của
+  /// [now] cho ngày hiện đang diễn ra, để tổng calo khi nghỉ chỉ phản ánh
+  /// đúng phần ngày đã trôi qua thay vì cả những calo chưa kịp đốt.
   static double restingCalories(double fullDayBmr, double elapsedDayFraction) =>
       fullDayBmr * elapsedDayFraction.clamp(0.0, 1.0);
 
-  /// Elapsed fraction of the calendar day [now] falls on: 0.0 at midnight,
-  /// approaching 1.0 just before the next midnight. Takes [now] as a
-  /// parameter rather than reading `DateTime.now()` internally, keeping this
-  /// class pure/stateless and testable like its other methods.
+  /// Tỉ lệ thời gian đã trôi qua của ngày lịch mà [now] rơi vào: 0.0 lúc nửa
+  /// đêm, tiến gần 1.0 ngay trước nửa đêm kế tiếp. Nhận [now] như một tham
+  /// số thay vì tự đọc `DateTime.now()` bên trong, để giữ class này thuần
+  /// túy/stateless và có thể test được giống các method khác của nó.
   static double elapsedDayFraction(DateTime now) =>
       (now.hour * 3600 + now.minute * 60 + now.second) / 86400;
 
-  /// Sums [activityCalories] per-hour across every hour present in either
-  /// map, rather than calling it once on whole-day totals - mixing a day's
-  /// scattered/incidental steps into the cadence for one unrelated sustained
-  /// bout can imply a nonsensical pace for that bout (see [activityCalories]'s
-  /// doc). Shared by the dashboard's calorie display and the background
-  /// service's goal-threshold checks (see [GoalNotificationsService]), so
-  /// both always agree on exactly the same "calories so far today" number.
+  /// Cộng [activityCalories] theo từng giờ trên mọi giờ xuất hiện ở một
+  /// trong hai map, thay vì gọi một lần trên tổng cả ngày - trộn lẫn các
+  /// bước lẻ tẻ/ngẫu nhiên trong ngày vào nhịp độ của một đợt vận động liên
+  /// tục không liên quan có thể suy ra một tốc độ vô lý cho đợt đó (xem doc
+  /// của [activityCalories]). Được dùng chung bởi phần hiển thị calo trên
+  /// dashboard và các lần kiểm tra ngưỡng mục tiêu của background service
+  /// (xem [GoalNotificationsService]), để cả hai luôn thống nhất cùng một
+  /// con số "calo tới giờ hôm nay".
   static int sumHourlyActivityCalories(
     Map<int, int> steps,
     Map<int, int> activeMinutes, {

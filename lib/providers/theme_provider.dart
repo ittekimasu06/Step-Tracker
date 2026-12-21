@@ -3,16 +3,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _themeModeKey = 'theme_mode';
 
-/// Persists the user's Light/Dark/System theme choice. Device-local, not
-/// account-specific - the key is deliberately unscoped, unlike
-/// `StepTracker`'s per-account keys.
+/// Lưu lại lựa chọn theme Light/Dark/System của user. Gắn với thiết bị, không
+/// gắn với tài khoản - key được cố tình để không scope, khác với các key
+/// theo từng tài khoản của `StepTracker`.
 class ThemeProvider extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
 
   ThemeMode get themeMode => _themeMode;
 
-  /// Restores the persisted choice. Call once at app startup, before the
-  /// first frame that depends on [themeMode] - same timing as
+  /// Khôi phục lựa chọn đã lưu. Gọi một lần lúc app khởi động, trước frame
+  /// đầu tiên phụ thuộc vào [themeMode] - cùng thời điểm với
   /// `AuthProvider.initialize()`.
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
@@ -21,10 +21,10 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Updates and notifies immediately, so the toggle feels instant - the
-  /// persistence write happens afterward without the caller awaiting it.
-  /// Deliberately not `AuthProvider`'s loading-flag-then-notify shape, which
-  /// exists for network calls; a local preference write shouldn't gate the UI.
+  /// Cập nhật và notify ngay lập tức để việc toggle có cảm giác tức thời -
+  /// việc ghi persistence diễn ra sau đó mà không cần caller await. Cố tình
+  /// không theo shape loading-flag-rồi-notify của `AuthProvider` (vốn dành
+  /// cho network call); một thao tác ghi preference cục bộ không nên chặn UI.
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
     notifyListeners();

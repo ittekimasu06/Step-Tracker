@@ -12,14 +12,15 @@ import software.amazon.awssdk.services.ses.model.Message;
 import software.amazon.awssdk.services.ses.model.SendEmailRequest;
 
 /**
- * Real AWS SES-backed implementation of {@link EmailService}. Uses the SDK's default
- * credential provider chain - when running on the EC2 instance this app is deployed to, that
- * resolves to the instance's attached IAM role (see AWS_OPERATIONS.md), so no access keys are
- * ever stored in `.env`. {@code fromAddress} must already be a verified SES identity, or every
- * send fails - see the deployment runbook for the one-time console verification step.
+ * Triển khai thực tế của {@link EmailService} dựa trên AWS SES. Dùng credential provider
+ * chain mặc định của SDK - khi chạy trên instance EC2 mà app này được deploy, nó sẽ phân
+ * giải ra IAM role gắn với instance đó (xem AWS_OPERATIONS.md), nên không có access key nào
+ * từng được lưu trong `.env`. {@code fromAddress} phải là một SES identity đã được xác minh
+ * từ trước, nếu không mọi lần gửi đều thất bại - xem deployment runbook để biết bước xác
+ * minh một lần trên console.
  *
- * <p>Excluded from the {@code test} profile - {@link StubEmailService} takes over there, so
- * {@code mvn verify} never sends a real email.
+ * <p>Bị loại khỏi profile {@code test} - {@link StubEmailService} đảm nhiệm thay ở đó, nên
+ * {@code mvn verify} không bao giờ gửi email thật.
  */
 @Service
 @Profile("!test")
@@ -46,6 +47,24 @@ public class SesEmailService implements EmailService {
                                 .text(Content.builder()
                                         .data("Your verification code is: " + code
                                                 + "\n\nThis code expires in 15 minutes.")
+                                        .build())
+                                .build())
+                        .build())
+                .build();
+        client.sendEmail(request);
+    }
+
+    @Override
+    public void sendPasswordResetCode(String toEmail, String code) {
+        SendEmailRequest request = SendEmailRequest.builder()
+                .source(fromAddress)
+                .destination(Destination.builder().toAddresses(toEmail).build())
+                .message(Message.builder()
+                        .subject(Content.builder().data("Your Steptrack password reset code").build())
+                        .body(Body.builder()
+                                .text(Content.builder()
+                                        .data("Your password reset code is: " + code
+                                                + "\n\nThis code expires in 15 minutes. If you didn't request this, you can ignore this email.")
                                         .build())
                                 .build())
                         .build())

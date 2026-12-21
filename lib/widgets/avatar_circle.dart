@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// A circular avatar: the picked image asset for a real `avatarId`, or an
-/// initials-on-gradient placeholder for `null`/`'default'` (the sentinel
-/// duality mirrors the backend's `UserProfile.avatarId` - see its doc).
+/// Một avatar hình tròn: asset ảnh đã chọn cho `avatarId` thật, hoặc hình
+/// placeholder chữ cái đầu trên nền gradient cho `null`/`'default'` (cặp giá
+/// trị sentinel này phản ánh đúng `UserProfile.avatarId` phía backend - xem
+/// doc của nó).
 class AvatarCircle extends StatelessWidget {
   final String? avatarId;
   final String displayName;
