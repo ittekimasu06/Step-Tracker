@@ -70,7 +70,15 @@ class ConsultantFlowIntegrationTest {
                 "/consultant/advice", HttpMethod.POST, new HttpEntity<>(headers), Map.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().get("advice")).isEqualTo(StubConsultantAiClient.CANNED_ADVICE);
+        // Đoạn tổng quát đến từ AI (StubConsultantAiClient) được nối thêm 3 dòng chỉ số
+        // tính toán thật ở ConsultantService#appendComputedMetrics - không còn bằng
+        // nguyên văn CANNED_ADVICE nữa.
+        String advice = (String) response.getBody().get("advice");
+        assertThat(advice).startsWith(StubConsultantAiClient.CANNED_ADVICE);
+        assertThat(advice)
+                .contains("Water intake:")
+                .contains("Rest time:")
+                .contains("Exercise intensity:");
     }
 
     @Test
