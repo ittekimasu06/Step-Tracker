@@ -62,7 +62,7 @@ class WeeklyMiniStripWidget extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     color: isToday
-                        ? AppTheme.stepsGreen
+                        ? AppTheme.stepsStat
                         : AppTheme.textSecondary(context),
                   ),
                 ),
@@ -100,7 +100,7 @@ class _MiniRingWidget extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isSelected ? AppTheme.stepsGreen : Colors.transparent,
+          color: isSelected ? AppTheme.stepsStat : Colors.transparent,
           width: 2,
         ),
       ),
@@ -114,7 +114,7 @@ class _MiniRingWidget extends StatelessWidget {
             Icons.directions_walk_rounded,
             size: 14,
             color: progress > 0
-                ? AppTheme.stepsGreen
+                ? AppTheme.stepsStat
                 : AppTheme.textDisabled(context),
           ),
         ),
@@ -143,7 +143,7 @@ class _MiniRingPainter extends CustomPainter {
 
     if (progress > 0) {
       final progressPaint = Paint()
-        ..color = AppTheme.stepsGreen
+        ..color = AppTheme.stepsStat
         ..strokeWidth = 3
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round;

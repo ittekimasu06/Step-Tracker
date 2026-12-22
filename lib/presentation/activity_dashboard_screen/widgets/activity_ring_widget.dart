@@ -84,9 +84,9 @@ class _ActivityRingWidgetState extends State<ActivityRingWidget>
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          AppTheme.stepsGreen,
-          AppTheme.activeBlue,
-          AppTheme.caloriesPurple,
+          AppTheme.stepsStat,
+          AppTheme.activeTimeStat,
+          AppTheme.caloriesStat,
         ],
       ).createShader(bounds),
       child: const Icon(Icons.favorite_rounded, size: 72, color: Colors.white),
@@ -166,7 +166,7 @@ class _TripleRingPainter extends CustomPainter {
       center,
       90,
       stepsProgress,
-      AppTheme.stepsGreen,
+      AppTheme.stepsStat,
       strokeWidth,
     );
     _drawRing(
@@ -174,7 +174,7 @@ class _TripleRingPainter extends CustomPainter {
       center,
       90 - strokeWidth - gap,
       activeProgress,
-      AppTheme.activeBlue,
+      AppTheme.activeTimeStat,
       strokeWidth,
     );
     _drawRing(
@@ -182,7 +182,7 @@ class _TripleRingPainter extends CustomPainter {
       center,
       90 - 2 * (strokeWidth + gap),
       caloriesProgress,
-      AppTheme.caloriesPurple,
+      AppTheme.caloriesStat,
       strokeWidth,
     );
   }

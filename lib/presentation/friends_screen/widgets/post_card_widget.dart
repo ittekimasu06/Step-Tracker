@@ -98,7 +98,7 @@ class PostCardWidget extends StatelessWidget {
           _metricBar(
             context,
             label: 'Ste',
-            color: AppTheme.stepsGreen,
+            color: AppTheme.stepsStat,
             value: post['stepCount'] as int? ?? 0,
             goal: post['stepGoal'] as int? ?? 1,
           ),
@@ -106,7 +106,7 @@ class PostCardWidget extends StatelessWidget {
           _metricBar(
             context,
             label: 'Tim',
-            color: AppTheme.activeBlue,
+            color: AppTheme.activeTimeStat,
             value: post['activeMinutes'] as int? ?? 0,
             goal: post['activeMinutesGoal'] as int? ?? 1,
           ),
@@ -114,7 +114,7 @@ class PostCardWidget extends StatelessWidget {
           _metricBar(
             context,
             label: 'Cal',
-            color: AppTheme.caloriesPurple,
+            color: AppTheme.caloriesStat,
             value: post['calorieCount'] as int? ?? 0,
             goal: post['calorieGoal'] as int? ?? 1,
           ),

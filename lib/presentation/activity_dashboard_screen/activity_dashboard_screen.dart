@@ -702,7 +702,7 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
                       child: HourlyChartSectionWidget(
                         hourlyData: hourlyData,
                         label: 'Steps',
-                        color: AppTheme.stepsGreen,
+                        color: AppTheme.stepsStat,
                         dataKey: 'steps',
                         peakTimeLabel: _peakTimeLabel(hourlyData, 'steps'),
                         unit: '',
@@ -715,7 +715,7 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
                       child: HourlyChartSectionWidget(
                         hourlyData: hourlyData,
                         label: 'Active Time',
-                        color: AppTheme.activeBlue,
+                        color: AppTheme.activeTimeStat,
                         dataKey: 'activeMin',
                         peakTimeLabel: _peakTimeLabel(hourlyData, 'activeMin'),
                         unit: 'min',
@@ -728,7 +728,7 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen>
                       child: HourlyChartSectionWidget(
                         hourlyData: hourlyData,
                         label: 'Activity Calories',
-                        color: AppTheme.caloriesPurple,
+                        color: AppTheme.caloriesStat,
                         dataKey: 'calories',
                         peakTimeLabel: _peakTimeLabel(hourlyData, 'calories'),
                         unit: 'kcal',

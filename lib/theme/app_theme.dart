@@ -12,6 +12,16 @@ class AppTheme {
   static const Color caloriesPurpleDim = Color(0xFF4A148C);
   static const Color totalOrange = Color(0xFFFF9800);
 
+  // Màu hiển thị riêng cho 3 chỉ số vận động (bước/thời gian hoạt động/calo) - trên vòng
+  // tròn tiến độ, thẻ chỉ số, biểu đồ theo giờ, thanh mục tiêu và bài đăng chia sẻ. Tách
+  // riêng khỏi stepsGreen/activeBlue/caloriesPurple ở trên (vốn đồng thời là màu thương
+  // hiệu dùng cho nút bấm, tab đang chọn, màn hình đăng nhập...) để đổi bộ màu hiển thị số
+  // liệu mà không ảnh hưởng tới màu thương hiệu chung của app. Cố tình không dùng bộ
+  // xanh lá/xanh dương/tím quen thuộc của các app sức khỏe phổ biến khác.
+  static const Color stepsStat = Color(0xFFFF6B5B);
+  static const Color activeTimeStat = Color(0xFF5C6BC0);
+  static const Color caloriesStat = Color(0xFFF2A541);
+
   static const Color backgroundDark = Color(0xFF0A0A0A);
   static const Color surfaceDark = Color(0xFF1A1A1A);
   static const Color surfaceVariantDark = Color(0xFF242424);

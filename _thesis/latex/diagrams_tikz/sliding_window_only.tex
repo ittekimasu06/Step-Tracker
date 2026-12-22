@@ -1,0 +1,29 @@
+\documentclass[border=6pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[x=0.09cm, y=1cm]
+
+\draw[black!70, thick] (0,2.1) -- (120,2.1);
+\foreach \t/\lbl in {0/0s, 60/60s, 120/120s} {
+  \draw[black!70] (\t,2.0) -- (\t,2.2);
+  \node[font=\scriptsize, below] at (\t,2.0) {\lbl};
+}
+
+% continuous walking burst
+\fill[orange!35] (50,2.25) rectangle (70,2.95);
+\draw[orange!70!black] (50,2.25) rectangle (70,2.95);
+\node[font=\scriptsize] at (60,2.6) {đợt đi bộ liên tục};
+
+% sliding window fully covering the burst with margin
+\fill[blue!15, fill opacity=0.5] (45,1.9) rectangle (75,3.3);
+\draw[blue!60!black, thick] (45,1.9) rectangle (75,3.3);
+\node[font=\scriptsize, blue!60!black, above] at (60,3.3) {cửa sổ trượt [45s, 75s)};
+\draw[arr, blue!60!black] (42,2.6) -- (33,2.6);
+\draw[arr, blue!60!black] (78,2.6) -- (87,2.6);
+\node[font=\scriptsize, blue!60!black] at (60,1.55) {cửa sổ di chuyển liên tục theo thời gian thực};
+
+\node[box, fill=green!10, minimum width=4.2cm, minimum height=0.9cm, font=\scriptsize] (rb) at (60,0.5) {Tổng trong cửa sổ: 18 bước\\Đạt ngưỡng → tính là đang hoạt động};
+\draw[arr] (60,1.9) -- (rb.north);
+
+\end{tikzpicture}
+\end{document}
