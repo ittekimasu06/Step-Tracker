@@ -39,6 +39,8 @@ public class AuthService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final long VERIFICATION_CODE_TTL_MINUTES = 15;
     private static final long RESEND_COOLDOWN_SECONDS = 60;
+    private static final int MAX_FAILED_LOGIN_ATTEMPTS = 5;
+    private static final long LOGIN_LOCKOUT_MINUTES = 15;
 
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
@@ -65,6 +67,16 @@ public class AuthService {
     // trường hợp đủ khác biệt để không nên dùng chung throttle (tách riêng cũng tránh việc
     // cooldown của flow này chặn flow kia trên cùng một địa chỉ email).
     private final Map<String, Instant> lastPasswordResetSentAt = new ConcurrentHashMap<>();
+
+    /** Số lần đăng nhập sai liên tiếp và thời điểm hết khóa (nếu có), khóa theo email -
+     * cùng kiểu cooldown-map như hai map ở trên. Không phân biệt "sai mật khẩu" hay "không
+     * tìm thấy tài khoản" khi đếm (cả hai đều tăng bộ đếm như nhau) - cùng lý do {@link
+     * #login} trả về một thông báo lỗi chung cho cả hai trường hợp: nếu chỉ khóa một trong
+     * hai, một kẻ tấn công có thể dò được email nào đã đăng ký dựa vào việc tài khoản đó
+     * có bị khóa sau nhiều lần thử hay không. */
+    private final Map<String, FailedLoginState> failedLoginAttempts = new ConcurrentHashMap<>();
+
+    private record FailedLoginState(int count, LocalDateTime lockedUntil) {}
 
     // Tự inject chính nó (lazy, để tránh lỗi circular-eager-init) để
     // @Transactional(REQUIRES_NEW) của createUserInNewTransaction thực sự đi
@@ -275,24 +287,54 @@ public class AuthService {
     }
 
     public AuthTokens login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> {
-                    logger.warn("Login failed: user not found {}", request.getEmail());
-                    return new BadCredentialsException("Invalid email or password");
-                });
+        String email = request.getEmail();
+        checkNotLockedOut(email);
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            logger.warn("Login failed: invalid password for {}", request.getEmail());
+        User user = userRepository.findByEmail(email).orElse(null);
+        boolean passwordOk = user != null && passwordEncoder.matches(request.getPassword(), user.getPasswordHash());
+        if (!passwordOk) {
+            recordFailedLogin(email);
+            logger.warn("Login failed: invalid credentials for {}", email);
             throw new BadCredentialsException("Invalid email or password");
         }
 
         if (!Boolean.TRUE.equals(user.getEmailVerified())) {
-            logger.warn("Login failed: email not verified {}", request.getEmail());
+            // Mật khẩu đúng nhưng bị chặn vì lý do khác - không tính là một lần đăng nhập
+            // sai (không tăng bộ đếm), vì đây không phải một tín hiệu dò mật khẩu.
+            logger.warn("Login failed: email not verified {}", email);
             throw new EmailNotVerifiedException("Please verify your email before signing in");
         }
 
-        logger.info("User logged in: {}", request.getEmail());
+        failedLoginAttempts.remove(email);
+        logger.info("User logged in: {}", email);
         return issueTokens(user);
+    }
+
+    /** Ném {@link LoginLockedException} nếu [email] đang trong thời gian bị khóa do đăng
+     * nhập sai quá nhiều lần gần đây; tự dọn sạch trạng thái cũ nếu khóa đã hết hạn, để lần
+     * đăng nhập tiếp theo được tính lại từ đầu với đủ {@link #MAX_FAILED_LOGIN_ATTEMPTS}
+     * lượt thử, thay vì tiếp tục cộng dồn vô thời hạn từ lần khóa trước. */
+    private void checkNotLockedOut(String email) {
+        FailedLoginState state = failedLoginAttempts.get(email);
+        if (state == null || state.lockedUntil() == null) {
+            return;
+        }
+        if (state.lockedUntil().isAfter(LocalDateTime.now())) {
+            long minutesLeft = Math.max(1, Duration.between(LocalDateTime.now(), state.lockedUntil()).toMinutes() + 1);
+            throw new LoginLockedException(
+                    "Too many failed login attempts. Try again in " + minutesLeft + " minute(s).");
+        }
+        failedLoginAttempts.remove(email);
+    }
+
+    private void recordFailedLogin(String email) {
+        failedLoginAttempts.compute(email, (key, state) -> {
+            int count = (state == null ? 0 : state.count()) + 1;
+            LocalDateTime lockedUntil = count >= MAX_FAILED_LOGIN_ATTEMPTS
+                    ? LocalDateTime.now().plusMinutes(LOGIN_LOCKOUT_MINUTES)
+                    : null;
+            return new FailedLoginState(count, lockedUntil);
+        });
     }
 
     @Transactional

@@ -14,6 +14,7 @@ import com.steptrack.dto.VerifyEmailRequest;
 import com.steptrack.security.GoogleTokenVerifier;
 import com.steptrack.service.AuthService;
 import com.steptrack.service.EmailNotVerifiedException;
+import com.steptrack.service.LoginLockedException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -83,6 +84,12 @@ public class AuthController {
                             .email(request.getEmail())
                             .message(e.getMessage())
                             .requiresVerification(true)
+                            .build());
+        } catch (LoginLockedException e) {
+            logger.warn("Login blocked, too many failed attempts: {}", request.getEmail());
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(AuthResponse.builder()
+                            .message(e.getMessage())
                             .build());
         } catch (Exception e) {
             logger.error("Unexpected error during login", e);
