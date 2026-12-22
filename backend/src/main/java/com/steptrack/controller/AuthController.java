@@ -1,9 +1,12 @@
 package com.steptrack.controller;
 
 import com.steptrack.dto.AuthResponse;
+import com.steptrack.dto.AuthTokens;
 import com.steptrack.dto.ForgotPasswordRequest;
 import com.steptrack.dto.GoogleAuthRequest;
 import com.steptrack.dto.LoginRequest;
+import com.steptrack.dto.LogoutRequest;
+import com.steptrack.dto.RefreshTokenRequest;
 import com.steptrack.dto.RegisterRequest;
 import com.steptrack.dto.ResendVerificationRequest;
 import com.steptrack.dto.ResetPasswordRequest;
@@ -59,10 +62,11 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         try {
-            String token = authService.login(request);
+            AuthTokens tokens = authService.login(request);
             logger.info("User logged in successfully: {}", request.getEmail());
             return ResponseEntity.ok(AuthResponse.builder()
-                    .token(token)
+                    .token(tokens.getAccessToken())
+                    .refreshToken(tokens.getRefreshToken())
                     .email(request.getEmail())
                     .message("Login successful")
                     .build());
@@ -92,10 +96,11 @@ public class AuthController {
     @PostMapping("/verify-email")
     public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
         try {
-            String token = authService.verifyEmail(request.getEmail(), request.getCode());
+            AuthTokens tokens = authService.verifyEmail(request.getEmail(), request.getCode());
             logger.info("Email verified: {}", request.getEmail());
             return ResponseEntity.ok(AuthResponse.builder()
-                    .token(token)
+                    .token(tokens.getAccessToken())
+                    .refreshToken(tokens.getRefreshToken())
                     .email(request.getEmail())
                     .message("Email verified")
                     .build());
@@ -155,11 +160,12 @@ public class AuthController {
     @PostMapping("/reset-password")
     public ResponseEntity<AuthResponse> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         try {
-            String token = authService.resetPassword(
+            AuthTokens tokens = authService.resetPassword(
                     request.getEmail(), request.getCode(), request.getNewPassword(), request.getNewPasswordConfirm());
             logger.info("Password reset completed for: {}", request.getEmail());
             return ResponseEntity.ok(AuthResponse.builder()
-                    .token(token)
+                    .token(tokens.getAccessToken())
+                    .refreshToken(tokens.getRefreshToken())
                     .email(request.getEmail())
                     .message("Password reset successful")
                     .build());
@@ -190,10 +196,11 @@ public class AuthController {
 
             String email = googleTokenVerifier.verifyAndExtractEmail(request.getIdToken());
 
-            String token = authService.loginWithGoogle(email);
-            
+            AuthTokens tokens = authService.loginWithGoogle(email);
+
             return ResponseEntity.ok(AuthResponse.builder()
-                    .token(token)
+                    .token(tokens.getAccessToken())
+                    .refreshToken(tokens.getRefreshToken())
                     .email(email)
                     .message("Google login successful")
                     .build());
@@ -218,8 +225,44 @@ public class AuthController {
         }
     }
 
+    /**
+     * Cấp một access token mới từ một refresh token còn hợp lệ, để client gọi âm thầm khi
+     * access token hiện tại hết hạn (hoặc sắp hết hạn) mà không cần đăng nhập lại. Không
+     * yêu cầu Bearer token - bản thân refresh token trong body mới là thứ được xác thực.
+     */
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        try {
+            String token = authService.refreshAccessToken(request.getRefreshToken());
+            return ResponseEntity.ok(AuthResponse.builder()
+                    .token(token)
+                    .message("Token refreshed")
+                    .build());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(AuthResponse.builder()
+                            .message(e.getMessage())
+                            .build());
+        } catch (Exception e) {
+            logger.error("Unexpected error during token refresh", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(AuthResponse.builder()
+                            .message("Token refresh failed")
+                            .build());
+        }
+    }
+
+    /**
+     * [request] có thể vắng mặt hoặc không kèm {@code refreshToken} (client cũ, hoặc đã
+     * mất token cục bộ) - khi đó chỉ đơn giản không thu hồi được gì ở phía server, caller
+     * vẫn luôn nhận 200 vì việc đăng xuất cục bộ (xóa token khỏi thiết bị) không phụ thuộc
+     * vào bước này.
+     */
     @PostMapping("/logout")
-    public ResponseEntity<AuthResponse> logout() {
+    public ResponseEntity<AuthResponse> logout(@RequestBody(required = false) LogoutRequest request) {
+        if (request != null && request.getRefreshToken() != null && !request.getRefreshToken().isBlank()) {
+            authService.logout(request.getRefreshToken());
+        }
         return ResponseEntity.ok(AuthResponse.builder()
                 .message("Logged out successfully")
                 .build());

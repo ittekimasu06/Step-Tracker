@@ -12,6 +12,14 @@ import lombok.NoArgsConstructor;
 public class AuthResponse {
 
     private String token;
+
+    /**
+     * Chỉ có ở các response cấp token mới (login, verify-email, reset-password, Google,
+     * refresh...) - dùng để xin access token mới qua {@code POST /auth/refresh} mà không
+     * cần đăng nhập lại khi access token hết hạn (ngắn hạn, xem {@code jwt.expiration}).
+     */
+    private String refreshToken;
+
     private String email;
     private String message;
 

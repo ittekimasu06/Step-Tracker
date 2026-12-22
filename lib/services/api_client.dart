@@ -49,11 +49,41 @@ class ApiClient {
           }
           handler.next(options);
         },
-        onError: (error, handler) {
-          if (error.response?.statusCode == 401) {
-            clearToken();
+        onError: (error, handler) async {
+          final options = error.requestOptions;
+          final isPinned = options.extra['pinned'] == true;
+          final alreadyRefreshed = options.extra['refreshed'] == true;
+
+          // Request dùng token đã ghim (StepTracker) tự lo việc refresh của riêng nó -
+          // xem [StepTracker]. KHÔNG được thử refresh bằng refresh token ambient ở đây,
+          // và càng không được gọi onUnauthorized (đăng xuất phiên hiện tại) chỉ vì một
+          // tracker nền không liên quan vừa gặp 401 - đúng bất biến mà việc ghim token đã
+          // thiết lập từ đầu.
+          if (error.response?.statusCode == 401 && !isPinned && !alreadyRefreshed) {
+            final refreshToken = await getRefreshToken();
+            final newAccessToken = refreshToken == null
+                ? null
+                : await refreshAccessToken(refreshToken: refreshToken);
+            if (newAccessToken != null) {
+              options.extra['refreshed'] = true;
+              options.headers['Authorization'] = 'Bearer $newAccessToken';
+              try {
+                final retried = await _dio.fetch(options);
+                handler.resolve(retried);
+                return;
+              } on DioException catch (retryError) {
+                handler.next(retryError);
+                return;
+              }
+            }
+            // Không có refresh token, hoặc bản thân nó cũng không còn dùng được - phiên
+            // này thực sự đã hết hạn.
+            await clearToken();
             onUnauthorized?.call();
+            handler.next(error);
+            return;
           }
+
           handler.next(error);
         },
       ),
@@ -64,6 +94,7 @@ class ApiClient {
   static ApiClient get instance => _instance ??= ApiClient._();
 
   static const String _tokenKey = 'auth_token';
+  static const String _refreshTokenKey = 'auth_refresh_token';
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
@@ -89,7 +120,42 @@ class ApiClient {
 
   Future<String?> getToken() => _storage.read(key: _tokenKey);
 
-  Future<void> clearToken() => _storage.delete(key: _tokenKey);
+  Future<void> saveRefreshToken(String token) =>
+      _storage.write(key: _refreshTokenKey, value: token);
+
+  Future<String?> getRefreshToken() => _storage.read(key: _refreshTokenKey);
+
+  /// Xóa cả access token lẫn refresh token - mọi call site đều gọi hàm này
+  /// đúng lúc một phiên thực sự kết thúc (đăng xuất, 401 không thể refresh,
+  /// xóa tài khoản), nên luôn muốn xóa cả hai cùng lúc; không có call site
+  /// nào chỉ muốn xóa một trong hai.
+  Future<void> clearToken() async {
+    await _storage.delete(key: _tokenKey);
+    await _storage.delete(key: _refreshTokenKey);
+  }
+
+  /// Xin một access token mới bằng [refreshToken]. [persist] mặc định true
+  /// nghĩa là access token mới (nếu thành công) được lưu đè lên token ambient
+  /// đang dùng - truyền false khi caller tự ghim và tự giữ token của riêng nó
+  /// (xem [StepTracker]), để không đụng tới session ambient có thể đã khác.
+  /// Trả về null nếu refresh thất bại (refresh token không hợp lệ/đã hết
+  /// hạn/đã bị thu hồi) thay vì ném lỗi, để caller tự quyết định bước tiếp
+  /// theo (coi như chưa đăng nhập, hay giữ nguyên token cũ chờ lượt sau).
+  Future<String?> refreshAccessToken({
+    required String refreshToken,
+    bool persist = true,
+  }) async {
+    try {
+      final data = await post('/auth/refresh', data: {'refreshToken': refreshToken});
+      final newAccessToken = data['token'] as String?;
+      if (newAccessToken != null && persist) {
+        await saveToken(newAccessToken);
+      }
+      return newAccessToken;
+    } on ApiException {
+      return null;
+    }
+  }
 
   /// [token], nếu được truyền vào, sẽ ghim request này vào đúng token đó
   /// thay vì token đang đăng nhập hiện tại - xem [StepTracker] để biết tại
@@ -119,7 +185,9 @@ class ApiClient {
 
   Options? _optionsFor(String? token) {
     if (token == null) return null;
-    return Options(headers: {'Authorization': 'Bearer $token'});
+    // `extra['pinned']` đánh dấu để interceptor onError ở trên biết đây không phải một
+    // request dùng session ambient - xem onError để biết tại sao điều đó quan trọng.
+    return Options(headers: {'Authorization': 'Bearer $token'}, extra: {'pinned': true});
   }
 
   Future<void> delete(String path) async {

@@ -15,15 +15,27 @@ class AuthService {
 
   Future<bool> get isSignedIn async => await _api.getToken() != null;
 
-  /// Đọc token đã lưu, nếu có, và báo cáo xem token đó có vẻ còn dùng được
-  /// không (tồn tại và chưa quá hạn). Đây chỉ là kiểm tra cục bộ, offline -
-  /// không xác nhận tài khoản còn tồn tại hay chữ ký còn nguyên vẹn; request
-  /// có xác thực đầu tiên trả về 401 sẽ xóa token qua
-  /// [ApiClient.onUnauthorized].
+  /// Đọc token đã lưu, nếu có, và báo cáo xem còn dùng được không. Nếu access
+  /// token đã hết hạn nhưng vẫn còn refresh token, thử làm mới trước khi kết
+  /// luận là hết phiên - access token giờ sống rất ngắn (xem
+  /// `jwt.expiration` phía backend), nên gần như chắc chắn đã hết hạn sau một
+  /// khoảng thời gian app bị đóng dài hơn vài chục phút; thiếu bước này thì
+  /// người dùng quay lại app sau một lúc lâu sẽ bị đăng xuất dù phiên về bản
+  /// chất vẫn còn hợp lệ. Đây vẫn chỉ là kiểm tra cục bộ cộng một lượt gọi
+  /// mạng - request có xác thực đầu tiên trả về 401 không thể refresh được sẽ
+  /// xóa token qua [ApiClient.onUnauthorized].
   Future<bool> hasValidStoredSession() async {
     final token = await _api.getToken();
     if (token == null) return false;
-    if (_isExpired(token)) {
+    if (!_isExpired(token)) return true;
+
+    final refreshToken = await _api.getRefreshToken();
+    if (refreshToken == null) {
+      await _api.clearToken();
+      return false;
+    }
+    final newToken = await _api.refreshAccessToken(refreshToken: refreshToken);
+    if (newToken == null) {
       await _api.clearToken();
       return false;
     }
@@ -56,6 +68,7 @@ class AuthService {
     );
     final token = data['token'] as String;
     await _api.saveToken(token);
+    await _saveRefreshTokenFrom(data);
     return token;
   }
 
@@ -89,6 +102,7 @@ class AuthService {
     );
     final token = data['token'] as String;
     await _api.saveToken(token);
+    await _saveRefreshTokenFrom(data);
     return token;
   }
 
@@ -109,6 +123,7 @@ class AuthService {
     final data = await _api.post('/profile/email/confirm', data: {'code': code});
     final token = data['token'] as String;
     await _api.saveToken(token);
+    await _saveRefreshTokenFrom(data);
     return token;
   }
 
@@ -126,6 +141,7 @@ class AuthService {
     );
     final token = data['token'] as String;
     await _api.saveToken(token);
+    await _saveRefreshTokenFrom(data);
     return token;
   }
 
@@ -156,6 +172,7 @@ class AuthService {
     final data = await _api.post('/auth/google', data: {'idToken': idToken});
     final token = data['token'] as String;
     await _api.saveToken(token);
+    await _saveRefreshTokenFrom(data);
     return token;
   }
 
@@ -169,6 +186,15 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    // Thu hồi refresh token ở server trước khi xóa cục bộ - best-effort, một request thất
+    // bại (mất mạng...) không được chặn việc đăng xuất cục bộ, refresh token đó rồi cũng tự
+    // hết hạn theo thời gian sống của nó dù không thu hồi được ngay bây giờ.
+    final refreshToken = await _api.getRefreshToken();
+    if (refreshToken != null) {
+      try {
+        await _api.post('/auth/logout', data: {'refreshToken': refreshToken});
+      } catch (_) {}
+    }
     await _api.clearToken();
     if (!kIsWeb) {
       try {
@@ -199,12 +225,31 @@ class AuthService {
   /// ambient (có thể thay đổi) - xem doc của class đó để biết lý do.
   String? emailFromToken(String jwt) => _decodePayload(jwt)?['sub'] as String?;
 
-  bool _isExpired(String jwt) {
+  /// True nếu [jwt] đã hết hạn hoặc sẽ hết hạn trong vòng [lookahead] tới kể
+  /// từ bây giờ. Dùng bởi [StepTracker] để chủ động làm mới access token đã
+  /// ghim của nó trước khi nó thực sự hết hạn, thay vì chờ một lượt đồng bộ
+  /// thất bại với 401 rồi mới xử lý - quan trọng vì tracker chạy nền liên tục
+  /// nhiều giờ, lâu hơn nhiều so với vòng đời ngắn của access token.
+  bool isExpiringSoon(String jwt, {Duration lookahead = const Duration(minutes: 2)}) {
     final payload = _decodePayload(jwt);
     if (payload == null) return true;
     final exp = payload['exp'] as int?;
     if (exp == null) return false;
-    return DateTime.now().millisecondsSinceEpoch >= exp * 1000;
+    final expiresAt = DateTime.fromMillisecondsSinceEpoch(exp * 1000);
+    return DateTime.now().isAfter(expiresAt.subtract(lookahead));
+  }
+
+  bool _isExpired(String jwt) => isExpiringSoon(jwt, lookahead: Duration.zero);
+
+  /// Lưu refresh token kèm theo nếu [data] có - mọi luồng cấp access token mới đều cấp kèm
+  /// một refresh token (xem AuthService phía backend). Tách riêng vì một vài luồng (ví dụ
+  /// [confirmEmailChange]) chỉ trả access token ra ngoài cho caller, nhưng vẫn cần lưu
+  /// refresh token đi kèm ở đây.
+  Future<void> _saveRefreshTokenFrom(Map<String, dynamic> data) async {
+    final refreshToken = data['refreshToken'] as String?;
+    if (refreshToken != null) {
+      await _api.saveRefreshToken(refreshToken);
+    }
   }
 
   Map<String, dynamic>? _decodePayload(String jwt) {

@@ -1,22 +1,31 @@
 package com.steptrack.service;
 
+import com.steptrack.dto.AuthTokens;
 import com.steptrack.dto.LoginRequest;
 import com.steptrack.dto.RegisterRequest;
+import com.steptrack.model.RefreshToken;
 import com.steptrack.model.User;
 import com.steptrack.model.UserProfile;
+import com.steptrack.repository.RefreshTokenRepository;
 import com.steptrack.repository.UserProfileRepository;
 import com.steptrack.repository.UserRepository;
 import com.steptrack.security.JwtProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -36,6 +45,14 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final EmailService emailService;
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    /** Thời hạn sống của refresh token, tính bằng mili-giây - dài hơn nhiều so với access
+     * token ({@code jwt.expiration}) vì chính refresh token mới là thứ cho phép thu hồi
+     * (xem {@link #logout}/{@link #resetPassword}), nên không cần ngắn hạn như access
+     * token để giới hạn rủi ro bị đánh cắp. */
+    @Value("${jwt.refresh.expiration}")
+    private long refreshTokenExpirationMs;
 
     // Cùng dạng cooldown-map như ConsultantService - khóa theo email (không phải UUID; một
     // yêu cầu resend có thể đến với một email mà User đã tồn tại nhưng chưa được xác minh,
@@ -64,12 +81,14 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtProvider jwtProvider,
             EmailService emailService,
+            RefreshTokenRepository refreshTokenRepository,
             @Lazy AuthService self) {
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtProvider = jwtProvider;
         this.emailService = emailService;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.self = self;
     }
 
@@ -173,7 +192,89 @@ public class AuthService {
         return userRepository.save(user);
     }
 
-    public String login(LoginRequest request) {
+    /**
+     * Cấp một cặp access token (JWT ngắn hạn, dùng cho mọi request thường ngày) + refresh
+     * token (dài hạn, lưu một bản ghi {@link RefreshToken} ở server để có thể thu hồi) -
+     * gọi ở mọi luồng xác thực thành công (đăng nhập, xác thực email, đặt lại mật khẩu,
+     * đổi email, đăng nhập Google), thay cho việc chỉ cấp một JWT sống 30 ngày như trước
+     * đây. Access token ngắn hạn giới hạn đúng khoảng thời gian một token bị đánh cắp còn
+     * dùng được; refresh token dài hạn nhưng thu hồi được bù lại để người dùng không phải
+     * đăng nhập lại liên tục.
+     */
+    private AuthTokens issueTokens(User user) {
+        String accessToken = jwtProvider.generateToken(user.getEmail());
+        String refreshToken = issueRefreshToken(user.getId());
+        return new AuthTokens(accessToken, refreshToken);
+    }
+
+    /** Sinh một refresh token mới (chuỗi ngẫu nhiên, không phải JWT - không cần tự ký vì
+     * tính hợp lệ được xác nhận bằng cách tra cứu trong {@link RefreshTokenRepository},
+     * không phải bằng chữ ký), lưu lại SHA-256 của nó, và trả về giá trị thô để gửi cho
+     * client. */
+    private String issueRefreshToken(UUID userId) {
+        String rawToken = UUID.randomUUID().toString() + UUID.randomUUID();
+        RefreshToken entity = RefreshToken.builder()
+                .userId(userId)
+                .tokenHash(hashToken(rawToken))
+                .expiresAt(LocalDateTime.now().plus(Duration.ofMillis(refreshTokenExpirationMs)))
+                .build();
+        refreshTokenRepository.save(entity);
+        return rawToken;
+    }
+
+    private static String hashToken(String rawToken) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(rawToken.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) {
+                hex.append(String.format("%02x", b));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            // SHA-256 luôn có sẵn trên mọi JVM chuẩn - nhánh này không bao giờ thực sự chạy.
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
+    }
+
+    /**
+     * Cấp một access token mới từ một [refreshToken] còn hợp lệ, không yêu cầu đăng nhập
+     * lại. Không xoay vòng (rotate) refresh token - cùng refresh token có thể dùng lại
+     * nhiều lần cho đến khi hết hạn hoặc bị thu hồi qua {@link #logout}/{@link
+     * #resetPassword}/xóa tài khoản, đủ đơn giản cho quy mô một ứng dụng cá nhân.
+     */
+    @Transactional(readOnly = true)
+    public String refreshAccessToken(String refreshToken) {
+        RefreshToken entity = refreshTokenRepository.findByTokenHash(hashToken(refreshToken))
+                .orElseThrow(() -> new IllegalArgumentException("Invalid or expired refresh token"));
+        if (entity.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Invalid or expired refresh token");
+        }
+        User user = userRepository.findById(entity.getUserId())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid or expired refresh token"));
+        return jwtProvider.generateToken(user.getEmail());
+    }
+
+    /** Thu hồi đúng một phiên (một refresh token cụ thể) - không ảnh hưởng tới các thiết
+     * bị/phiên khác đang đăng nhập cùng tài khoản. Idempotent: gọi với một refresh token
+     * không tồn tại (đã bị thu hồi từ trước, hoặc không hợp lệ) vẫn trả về bình thường,
+     * vì kết quả cuối cùng - refresh token đó không còn dùng được nữa - đã đúng như mong
+     * muốn trong cả hai trường hợp. */
+    @Transactional
+    public void logout(String refreshToken) {
+        refreshTokenRepository.deleteByTokenHash(hashToken(refreshToken));
+    }
+
+    /** Mỗi ngày một lần, xóa các refresh token đã hết hạn - chỉ dọn rác định kỳ, không ảnh
+     * hưởng tới phiên nào còn hiệu lực, cùng kiểu với {@link StepService#purgeOldHourlyData()}. */
+    @Scheduled(cron = "0 30 3 * * *")
+    @Transactional
+    public void purgeExpiredRefreshTokens() {
+        refreshTokenRepository.deleteByExpiresAtBefore(LocalDateTime.now());
+        logger.info("Purged expired refresh tokens");
+    }
+
+    public AuthTokens login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> {
                     logger.warn("Login failed: user not found {}", request.getEmail());
@@ -191,18 +292,18 @@ public class AuthService {
         }
 
         logger.info("User logged in: {}", request.getEmail());
-        return jwtProvider.generateToken(user.getEmail());
+        return issueTokens(user);
     }
 
     @Transactional
-    public String verifyEmail(String email, String code) {
+    public AuthTokens verifyEmail(String email, String code) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (Boolean.TRUE.equals(user.getEmailVerified())) {
             // Đã xác minh rồi (ví dụ: tab cũ/dùng lại) - hoàn tất đăng nhập lại ở đây thay vì
             // báo lỗi là vô hại và đúng với ý định thực sự của người dùng.
-            return jwtProvider.generateToken(email);
+            return issueTokens(user);
         }
         validateVerificationCode(user, code);
 
@@ -212,7 +313,7 @@ public class AuthService {
         userRepository.save(user);
 
         logger.info("Email verified for: {}", email);
-        return jwtProvider.generateToken(email);
+        return issueTokens(user);
     }
 
     @Transactional
@@ -264,11 +365,11 @@ public class AuthService {
     /**
      * Hoàn tất việc đổi email đã bắt đầu bởi {@link #requestEmailChange}: khi thành công,
      * {@code email} của [User] trở thành địa chỉ đang chờ trước đó, và - vì subject của JWT
-     * chính là email (xem {@code JwtProvider}) - một token mới được trả về để caller thay
-     * thế token cũ, giống như {@link #verifyEmail} đã làm cho luồng đăng ký.
+     * chính là email (xem {@code JwtProvider}) - một cặp token mới được trả về để caller
+     * thay thế token cũ, giống như {@link #verifyEmail} đã làm cho luồng đăng ký.
      */
     @Transactional
-    public String confirmEmailChange(String currentEmail, String code) {
+    public AuthTokens confirmEmailChange(String currentEmail, String code) {
         User user = userRepository.findByEmail(currentEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -298,7 +399,7 @@ public class AuthService {
         }
 
         logger.info("Email changed from {} to {}", currentEmail, pendingEmail);
-        return jwtProvider.generateToken(pendingEmail);
+        return issueTokens(user);
     }
 
     @Transactional
@@ -350,11 +451,14 @@ public class AuthService {
 
     /**
      * Hoàn tất việc đặt lại mật khẩu đã bắt đầu bởi {@link #requestPasswordReset}: khi thành
-     * công, cấp một JWT mới giống như {@link #verifyEmail} đã làm, để caller được đăng nhập
-     * luôn với mật khẩu mới thay vì phải đăng nhập lại ngay sau khi vừa đặt mật khẩu.
+     * công, cấp một cặp token mới giống như {@link #verifyEmail} đã làm, để caller được
+     * đăng nhập luôn với mật khẩu mới thay vì phải đăng nhập lại ngay sau khi vừa đặt mật
+     * khẩu. Thu hồi mọi refresh token cũ của tài khoản trước khi cấp token mới - một kẻ đã
+     * chiếm được refresh token cũ (lý do khiến người dùng phải đặt lại mật khẩu) không được
+     * phép tiếp tục dùng nó sau khi mật khẩu đã đổi.
      */
     @Transactional
-    public String resetPassword(String email, String code, String newPassword, String newPasswordConfirm) {
+    public AuthTokens resetPassword(String email, String code, String newPassword, String newPasswordConfirm) {
         if (!newPassword.equals(newPasswordConfirm)) {
             throw new IllegalArgumentException("Passwords do not match");
         }
@@ -367,12 +471,13 @@ public class AuthService {
         user.setVerificationCode(null);
         user.setVerificationCodeExpiresAt(null);
         userRepository.save(user);
+        refreshTokenRepository.deleteByUserId(user.getId());
 
         logger.info("Password reset for: {}", email);
-        return jwtProvider.generateToken(email);
+        return issueTokens(user);
     }
 
-    public String loginWithGoogle(String email) {
+    public AuthTokens loginWithGoogle(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseGet(() -> {
                     logger.info("Creating new user from Google OAuth: {}", email);
@@ -389,6 +494,6 @@ public class AuthService {
                 });
 
         logger.info("Google login successful for: {}", email);
-        return jwtProvider.generateToken(user.getEmail());
+        return issueTokens(user);
     }
 }

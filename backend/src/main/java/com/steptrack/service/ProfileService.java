@@ -6,6 +6,7 @@ import com.steptrack.model.User;
 import com.steptrack.model.UserProfile;
 import com.steptrack.repository.DailyStepsRepository;
 import com.steptrack.repository.HourlyStepsRepository;
+import com.steptrack.repository.RefreshTokenRepository;
 import com.steptrack.repository.UserProfileRepository;
 import com.steptrack.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ public class ProfileService {
     private final UserRepository userRepository;
     private final DailyStepsRepository dailyStepsRepository;
     private final HourlyStepsRepository hourlyStepsRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(String email) {
@@ -127,6 +129,7 @@ public class ProfileService {
 
         hourlyStepsRepository.deleteByUserId(user.getId());
         dailyStepsRepository.deleteByUserId(user.getId());
+        refreshTokenRepository.deleteByUserId(user.getId());
         userProfileRepository.deleteById(user.getId());
         userRepository.delete(user);
         logger.info("Account deleted for user: {}", email);

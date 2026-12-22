@@ -162,6 +162,7 @@ class StepTracker {
   String _earnedKey = _earnedKeyPrefix;
   String _earnedDateKey = _earnedDateKeyPrefix;
   String? _authToken;
+  String? _refreshToken;
 
   int _activeMinutesSoFar = 0;
   int? _lastSyncedActiveMinutes;
@@ -236,6 +237,10 @@ class StepTracker {
     // đang đăng nhập, nên một tracker cũ không bao giờ có thể vô tình sync
     // nhầm sang một tài khoản khác.
     _authToken = await ApiClient.instance.getToken();
+    // Ghim cùng lúc với _authToken, cùng lý do - xem _refreshTokenIfNeeded để biết tại sao
+    // tracker cần tự giữ refresh token của riêng nó thay vì đọc refresh token ambient mỗi
+    // lần cần làm mới.
+    _refreshToken = await ApiClient.instance.getRefreshToken();
     final userEmail =
         (_authToken != null ? AuthService.instance.emailFromToken(_authToken!) : null) ??
         'anonymous';
@@ -592,6 +597,31 @@ class StepTracker {
     }
   }
 
+  /// Làm mới token đã ghim nếu nó sắp hết hạn, dùng chính refresh token đã
+  /// ghim của tracker này - không bao giờ đọc hay ghi session ambient, cùng
+  /// lý do như việc ghim token ban đầu trong [start] (một tracker cũ không
+  /// được phép ảnh hưởng tới một session mới hơn, và ngược lại). Access token
+  /// giờ sống ngắn hạn (xem `jwt.expiration` phía backend), trong khi tracker
+  /// này có thể chạy nền liên tục nhiều giờ, nên không chủ động làm mới thì
+  /// mọi lượt đồng bộ sau một khoảng thời gian ngắn sẽ bắt đầu thất bại với
+  /// 401. Vô hại nếu chưa ghim được refresh token (phiên cũ trước khi tính
+  /// năng này tồn tại) hoặc nếu bản thân việc làm mới thất bại - lượt sync
+  /// vẫn tiếp tục dùng token cũ và thất bại y như trước khi có cơ chế này,
+  /// không tệ hơn.
+  Future<void> _refreshTokenIfNeeded() async {
+    final token = _authToken;
+    final refreshToken = _refreshToken;
+    if (token == null || refreshToken == null) return;
+    if (!AuthService.instance.isExpiringSoon(token)) return;
+    final newToken = await ApiClient.instance.refreshAccessToken(
+      refreshToken: refreshToken,
+      persist: false,
+    );
+    if (newToken != null) {
+      _authToken = newToken;
+    }
+  }
+
   /// Đẩy các số liệu hiện có trong bộ nhớ lên backend nếu có ít nhất một
   /// trong hai thay đổi kể từ lần sync thành công gần nhất. Được dùng bởi
   /// timer định kỳ, các chuyển trạng thái vòng đời app (app-lifecycle), và
@@ -603,6 +633,7 @@ class StepTracker {
       // nó cũng không đổi - nên cũng không cần sync gì ở đó cả.
       return;
     }
+    await _refreshTokenIfNeeded();
     final success = await StepService.instance.syncDailyEntry(
       DateTime.now(),
       stepCount: _earnedSoFar,

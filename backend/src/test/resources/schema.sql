@@ -5,6 +5,7 @@ DROP TABLE IF EXISTS posts;
 DROP TABLE IF EXISTS friendships;
 DROP TABLE IF EXISTS hourly_steps;
 DROP TABLE IF EXISTS daily_steps;
+DROP TABLE IF EXISTS refresh_tokens;
 DROP TABLE IF EXISTS user_profiles;
 DROP TABLE IF EXISTS users;
 
@@ -43,6 +44,16 @@ CREATE TABLE user_profiles (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE refresh_tokens (
+  id UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id),
+  token_hash VARCHAR(64) UNIQUE NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_refresh_tokens_user ON refresh_tokens(user_id);
 
 CREATE TABLE daily_steps (
   id UUID PRIMARY KEY,

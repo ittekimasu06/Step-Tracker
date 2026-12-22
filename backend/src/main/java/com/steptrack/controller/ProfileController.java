@@ -1,6 +1,7 @@
 package com.steptrack.controller;
 
 import com.steptrack.dto.AuthResponse;
+import com.steptrack.dto.AuthTokens;
 import com.steptrack.dto.ChangeEmailRequest;
 import com.steptrack.dto.ConfirmEmailChangeRequest;
 import com.steptrack.dto.UserProfileRequest;
@@ -132,9 +133,10 @@ public class ProfileController {
         }
 
         try {
-            String token = authService.confirmEmailChange(email, request.getCode());
+            AuthTokens tokens = authService.confirmEmailChange(email, request.getCode());
             return ResponseEntity.ok(AuthResponse.builder()
-                    .token(token)
+                    .token(tokens.getAccessToken())
+                    .refreshToken(tokens.getRefreshToken())
                     .message("Email changed")
                     .build());
         } catch (IllegalArgumentException e) {
