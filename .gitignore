@@ -53,3 +53,6 @@ android/app/.cxx
 # Status reports and Claude Code project settings
 PROJECT_STATUS_REPORT.md
 .claude/
+
+# Thesis materials (slides, LaTeX sources, diagrams)
+/_thesis/
