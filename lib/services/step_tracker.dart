@@ -67,11 +67,14 @@ const _maxHourSplitGap = Duration(hours: 2);
 /// mẫu (timestamp, số bước) gần đây, được cắt tỉa (pruned) chỉ còn giữ lại
 /// trong [kActiveWindowSeconds] gần nhất; nếu tổng các mẫu còn lại trong cửa
 /// sổ đó đạt ít nhất [kActiveMinuteStepThreshold], thời gian trôi qua kể từ
-/// event trước đó được cộng vào một bộ tích lũy tính bằng mili-giây, và mỗi
-/// lần bộ tích lũy đó vượt qua 60.000ms thì một phút active trọn vẹn được
-/// ghi nhận (phần dư được giữ lại cho lần sau - nhờ vậy các đợt hoạt động
-/// ngắt quãng bởi lúc nghỉ vẫn tự nhiên cộng dồn lại với nhau, thay vì bắt
-/// buộc phải liên tục).
+/// event trước đó được cộng vào một bộ tích lũy tính bằng mili-giây - trừ
+/// đúng event đầu tiên khiến cửa sổ đạt ngưỡng (rising edge), lúc đó cộng bù
+/// hồi tố từ mẫu cũ nhất còn sống trong cửa sổ thay vì chỉ từ event trước đó,
+/// để không mất thời gian "ngấm" trước khi đạt ngưỡng (xem nhánh rising edge
+/// trong [_onActiveMinuteTick]) - và mỗi lần bộ tích lũy đó vượt qua 60.000ms
+/// thì một phút active trọn vẹn được ghi nhận (phần dư được giữ lại cho lần
+/// sau - nhờ vậy các đợt hoạt động ngắt quãng bởi lúc nghỉ vẫn tự nhiên cộng
+/// dồn lại với nhau, thay vì bắt buộc phải liên tục).
 ///
 /// Thiết kế này thay thế cho một thiết kế "bucket theo phút cố định canh
 /// theo đồng hồ" trước đây, sau khi test trực tiếp trên thiết bị thật (đi bộ
@@ -541,7 +544,30 @@ class StepTracker {
         // lũy chỉ được "tiêu" đi khi đủ một phút trọn vẹn được ghi nhận, chứ
         // không bao giờ bị reset chỉ vì có lúc idle ở giữa.
         if (stepsInWindow >= kActiveMinuteStepThreshold) {
-          _activeMillisAccumulator += elapsedMs;
+          final priorStepsInWindow = stepsInWindow - delta;
+          if (priorStepsInWindow < kActiveMinuteStepThreshold) {
+            // Rising edge: cửa vừa mở ở đúng event này (trước đó cửa sổ
+            // chưa đạt ngưỡng). Cộng bù hồi tố từ mẫu cũ nhất còn sống trong
+            // `samples` (luôn là phần tử cuối, vì danh sách này luôn được
+            // dựng theo thứ tự mới nhất trước) cho tới event hiện tại, thay
+            // vì chỉ `elapsedMs` kể từ event ngay trước - nếu không, toàn bộ
+            // thời gian "ngấm" để tổng bước trong cửa sổ đạt ngưỡng (có thể
+            // tới gần [kActiveWindowSeconds]) sẽ bị tính là 0 vĩnh viễn, dù
+            // chuỗi sự kiện đó chính là bằng chứng của một đợt đi bộ liên
+            // tục. Chặn trần tự nhiên ở [kActiveWindowSeconds] vì mẫu cũ hơn
+            // đã bị lọc khỏi cửa sổ ở vòng lặp phía trên. Đánh đổi: nếu chuỗi
+            // "ngấm" chậm (vài bước thưa thớt rồi dồn dập ngay cuối cửa sổ),
+            // cả khoảng đó vẫn được tính trọn là active dù phần đầu không
+            // thực sự liên tục - chấp nhận được vì để đạt ngưỡng
+            // [kActiveMinuteStepThreshold] trong vòng 30s gần như luôn đồng
+            // nghĩa với việc đang đi bộ thật, không phải cử động lẻ tẻ.
+            final oldestSampleTime = DateTime.fromMillisecondsSinceEpoch(
+                int.parse(samples.last.split(':')[0]));
+            _activeMillisAccumulator +=
+                eventTime.difference(oldestSampleTime).inMilliseconds;
+          } else {
+            _activeMillisAccumulator += elapsedMs;
+          }
         }
       } else {
         // Event này đến sau một khoảng gap rộng hơn cả cửa sổ - app đã bị

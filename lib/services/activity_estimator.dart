@@ -22,11 +22,11 @@ const int kDefaultCalorieGoal = 500;
 ///
 /// Đây là một ngưỡng **tính theo mỗi [kActiveWindowSeconds]**, không phải
 /// một con số tuyệt đối cố định - nếu độ rộng cửa sổ thay đổi thì phải giữ
-/// ngưỡng này tỉ lệ theo (xem doc của chính [kActiveWindowSeconds] để biết
-/// lịch sử 60s->20s->10s->30s và tại sao ngưỡng này luôn thu nhỏ/tăng lên
-/// đồng bộ để giữ nguyên cùng một thanh nhịp độ 60 bước/phút, thay vì trở nên
-/// chặt hơn hay lỏng hơn).
-const int kActiveMinuteStepThreshold = 15;
+/// ngưỡng này tỉ lệ theo (ngưỡng = số giây của cửa sổ, vì thanh nhịp độ là
+/// đúng 1 bước/giây = 60 bước/phút). Từng có một giai đoạn giá trị này bị để
+/// sai thành 15 trong khi cửa sổ đã là 30s (chỉ còn 30 bước/phút, thấp hơn
+/// phân nửa so với mức thiết kế) - đã sửa lại thành 30 cho khớp.
+const int kActiveMinuteStepThreshold = 30;
 
 /// Độ rộng của cửa sổ trượt mà [StepTracker] dùng để đánh giá nhịp độ.
 ///
@@ -60,16 +60,18 @@ const int kActiveMinuteStepThreshold = 15;
 /// đơn giản là cửa sổ ngắn hơn khoảng gap gửi dữ liệu tự nhiên của chính
 /// thiết bị này.
 ///
-/// Chốt lại ở mức 30s (ngưỡng thu nhỏ còn 15) - bắc cầu thoải mái, có biên độ
-/// dư, qua các gap gửi dữ liệu 5-17s đã quan sát được, trong khi vẫn giảm
-/// cold-start xuống còn khoảng một nửa so với 20s (~6-7s ở nhịp độ bình
-/// thường thay vì ~12-13s). Đã xác nhận trên thiết bị thật qua nhiều lượt đi
-/// bộ thật là ổn định - không bị chập chờn bật/tắt khi đi bộ liên tục, không
-/// có false trigger từ các chuyển động ngẫu nhiên. Nếu sau này thay đổi giá
-/// trị này gây ra chập chờn hoặc đếm thiếu, nguyên nhân nhiều khả năng là do
-/// các khoảng gap gửi dữ liệu của chính cảm biến (chứ không phải phép toán
-/// ngưỡng) - nên kiểm tra bằng đúng kiểu log timestamp trên thiết bị thật đã
-/// dùng để chẩn đoán regression ở mức 10s, thay vì đoán mò một con số khác.
+/// Chốt lại ở mức 30s - bắc cầu thoải mái, có biên độ dư, qua các gap gửi dữ
+/// liệu 5-17s đã quan sát được. [kActiveMinuteStepThreshold] đúng ra phải là
+/// 30 (bằng đúng số giây của cửa sổ) để giữ nguyên thanh nhịp độ 60 bước/phút,
+/// nhưng có một giai đoạn bị để nhầm thành 15 (= 30 bước/phút) - với giá trị
+/// sai đó, cold-start đo được trên thiết bị thật là ~6-7s ở nhịp độ bình
+/// thường. Sau khi sửa về đúng 30, cold-start thực tế sẽ dài hơn đáng kể (gần
+/// bằng cả độ rộng cửa sổ, ~30s ở nhịp độ liên tục) - tương tự vấn đề từng gặp
+/// ở cửa sổ 60s/ngưỡng 60 ban đầu, chỉ nhẹ hơn một nửa. Giá trị 30 chưa được
+/// xác nhận lại trên thiết bị thật sau khi sửa - nên kiểm tra bằng đúng kiểu
+/// log timestamp đã dùng để chẩn đoán các lần trước, và cân nhắc rút ngắn
+/// [kActiveWindowSeconds] (giữ ngưỡng tỉ lệ theo) nếu cold-start 30s bị đánh
+/// giá là quá chậm cho việc dùng thực tế.
 const int kActiveWindowSeconds = 30;
 
 /// Số ngày gần nhất (tính cả hôm nay) mà backend giữ lại dữ liệu chi tiết
